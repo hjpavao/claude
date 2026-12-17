@@ -77,6 +77,8 @@ select{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px soli
 .chart .lb{font-weight:600}
 .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin:6px 0}
 .key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.det{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 18px;padding:12px 14px;background:var(--soft);border-radius:8px;margin-top:6px;font-size:14px}.det b{display:block;font-family:Outfit,sans-serif;font-size:20px;font-weight:600}.det .neg{color:var(--acc)}
+.chart rect.hit{fill:transparent;cursor:pointer}.chart rect.sel{fill:var(--ink);opacity:.07}
 .alerts{margin:10px 0 0;padding:0;list-style:none}
 .alerts li{padding:9px 12px;border-left:4px solid var(--acc);background:light-dark(#fff3ec,#2a1a12);margin:6px 0;font-size:15px}
 .alerts li.ok{border-color:var(--g2);background:var(--soft)}
@@ -185,8 +187,10 @@ select{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px soli
   <div>
    <div class="figs" id="kpis"></div>
    <ul class="alerts" id="alertas"></ul>
-   <h3>Saldo de caixa: plano original e projeção</h3>
-   <svg class="chart" id="gCaixa" height="300" role="img" aria-label="Saldo de caixa mensal"></svg>
+   <h3>Fluxo de caixa: entradas, saídas e saldo</h3>
+   <div class="key"><span><i style="background:#1d4d38"></i>Aporte</span><span><i style="background:#6fae7f"></i>Vendas de animais</span><span><i style="background:#9c5b3f"></i>Compras de gado</span><span><i style="background:#e3a76f"></i>Custeio</span><span><i style="background:var(--ink);height:3px"></i>Saldo da projeção</span><span><i style="background:var(--plan);height:3px"></i>Saldo do plano original</span></div>
+   <svg class="chart" id="gCaixa" height="440" role="img" aria-label="Fluxo de caixa mensal com entradas, saídas e saldo"></svg>
+   <div id="mesDet" class="det" aria-live="polite"></div>
    <h3>Para onde vai o dinheiro</h3>
    <div id="usos"></div>
   </div>
@@ -407,6 +411,29 @@ function lotacao(svg,lot,sup){const W=svg.clientWidth||700,H=+svg.getAttribute('
  lot.forEach((v,i)=>{s+=`<rect x="${pd.l+bw*i+bw*.2}" width="${bw*.6}" y="${Y(v)}" height="${Y(0)-Y(v)}" fill="${v>sup[i]?'var(--acc)':'var(--g2)'}"/>`});
  s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 5" points="${sup.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
  s+=`<text class="lb" x="${W-pd.r+8}" y="${Y(sup[n-1])+4}" style="fill:var(--ink)">Suporte</text><text class="lb" x="${W-pd.r+8}" y="${Y(lot[n-1])+18}" style="fill:var(--g2)">Lotação</text>`;svg.innerHTML=s}
+const CORES={aporte:'#1d4d38',venda:'#6fae7f',compra:'#9c5b3f',custeio:'#e3a76f'};
+let mesSel=null;
+function fluxo(svg,F,plano){const W=svg.clientWidth||700,H=+svg.getAttribute('height'),pd={l:58,r:112,t:18,b:28};
+ const pos=F.map((x,i)=>(i===0?20e6:0)+x.venda),neg=F.map(x=>-(x.compra+x.custeio)),sal=F.map(x=>x.saldo);
+ const y=escala(Math.min(...neg,...sal,0)*1.06,Math.max(...pos,...sal,...plano)*1.08,6),n=MESES.length,bw=(W-pd.l-pd.r)/n;
+ const X=i=>pd.l+bw*(i+.5),Y=v=>pd.t+(H-pd.t-pd.b)*(1-(v-y.lo)/(y.hi-y.lo));let s=eixos(svg,W,H,pd,y);
+ const bx=i=>pd.l+bw*i+bw*.16,bwid=bw*.68,curto=v=>sg(v)+n2.format(Math.abs(v)/1e6)+' mi';
+ if(mesSel!=null)s+=`<rect class="sel" x="${pd.l+bw*mesSel}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"/>`;
+ F.forEach((x,i)=>{let a=0;[[i===0?20e6:0,CORES.aporte],[x.venda,CORES.venda]].forEach(([v,c])=>{if(v>0){s+=`<rect x="${bx(i)}" width="${bwid}" y="${Y(a+v)}" height="${Y(a)-Y(a+v)}" fill="${c}"/>`;a+=v}});
+  let b=0;[[x.custeio,CORES.custeio],[x.compra,CORES.compra]].forEach(([v,c])=>{if(v>0){s+=`<rect x="${bx(i)}" width="${bwid}" y="${Y(b)}" height="${Y(b-v)-Y(b)}" fill="${c}"/>`;b-=v}});
+  if(a>=1e6)s+=`<text x="${X(i)}" y="${Y(a)-5}" text-anchor="middle" style="fill:var(--ink);font-size:12px">${curto(a)}</text>`;
+  if(-b>=2e6)s+=`<text x="${X(i)}" y="${Y(b)+14}" text-anchor="middle" style="fill:var(--ink);font-size:12px">${curto(b)}</text>`});
+ s+=`<polyline fill="none" stroke="var(--plan)" stroke-width="2.5" stroke-dasharray="6 5" points="${plano.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+ s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="3" points="${sal.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+ sal.forEach((v,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${v<0?5:3}" fill="${v<0?'var(--acc)':'var(--ink)'}"/>`});
+ const fins=[{y:Y(plano[n-1]),a:'Plano',b:mi(plano[n-1]),c:'var(--plan)'},{y:Y(sal[n-1]),a:'Projeção',b:mi(sal[n-1]),c:'var(--ink)'}].sort((p,q)=>p.y-q.y);
+ if(fins[1].y-fins[0].y<32)fins[1].y=fins[0].y+32;
+ fins.forEach(f=>{s+=`<text class="lb" x="${W-pd.r+8}" y="${f.y-3}" style="fill:${f.c}">${f.a}</text><text x="${W-pd.r+8}" y="${f.y+13}" style="fill:${f.c}">${f.b}</text>`});
+ F.forEach((x,i)=>{s+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}</title></rect>`});
+ svg.innerHTML=s}
+function detalhe(F,i){const x=F[i],ent=(i===0?20e6:0)+x.venda,sai=x.compra+x.custeio;
+ const c=[['Mês',MESES[i]],['Entradas',rs(ent)+(i===0?' (aporte)':'')],['Compras',x.compra?rs(-x.compra):'–'],['Custeio',rs(-x.custeio)],['Saldo do mês',rs(ent-sai)],['Saldo acumulado',rs(x.saldo)],['Plano (saldo)',rs(PLANO_SALDO[i])]];
+ $('mesDet').innerHTML=c.map(([k,v],j)=>`<div><small>${k}</small><b class="${(j===4&&ent-sai<0)||(j===5&&x.saldo<0)?'neg':''}">${esc(v)}</b></div>`).join('')}
 // ---- render ----
 let ultimo;
 function render(){
@@ -431,7 +458,7 @@ function render(){
  const al=[];if(negs.length)al.push(`Caixa negativo em ${negs.map(i=>MESES[i]).join(', ')}: falta cobrir ${mi(-r.min.v)} no pior mês.`);
  if(acima.length)al.push(`Lotação acima do suporte das pastagens (média das fazendas) em ${acima.join(', ')}.`);
  $('alertas').innerHTML=al.length?al.map(a=>`<li>${esc(a)}</li>`).join(''):'<li class="ok">Caixa positivo em todos os meses e lotação dentro do suporte.</li>';
- linhas($('gCaixa'),[{v:PLANO_SALDO,c:'var(--plan)',d:1,w:2.5,lab:'Plano'},{v:F.map(x=>x.saldo),c:'var(--g)',lab:'Projeção',neg:1}]);
+ fluxo($('gCaixa'),F,PLANO_SALDO);detalhe(F,mesSel??r.min.m);
  // usos
  const it=[['Entrada (financiamento)',20e6,'var(--g)'],['Vendas de animais',vend,'var(--g2)'],['Compras de gado',-compras,'var(--plan)'],['Custeio',-custeio,'var(--plan)'],['Saldo em jun/28',fim,fim<0?'var(--acc)':'var(--g)']];
  const mx=Math.max(...it.map(x=>Math.abs(x[1])));
@@ -468,6 +495,8 @@ function desenharRebanho(){const r=ultimo;if(!r)return;const fz=$('faz').value,f
   `<tr class="tot"><td>Total</td>${r.estado.map(s=>`<td>${num(CATS.reduce((a,c)=>a+q(s,c),0))}</td>`).join('')}</tr></tbody>`}
 $('f').addEventListener('input',render);$('f').addEventListener('change',render);
 $('faz').addEventListener('change',desenharRebanho);
+const escolher=e=>{const t=e.target.closest('rect.hit');if(!t||!ultimo)return;const m=+t.dataset.m;if(e.type==='click'||mesSel!==m){mesSel=m;fluxo($('gCaixa'),ultimo.fluxo,PLANO_SALDO);detalhe(ultimo.fluxo,m)}};
+$('gCaixa').addEventListener('click',escolher);$('gCaixa').addEventListener('pointerover',escolher);
 $('reset').addEventListener('click',()=>{porForm(PADRAO);render()});
 const ro=new ResizeObserver(()=>{if(ultimo){render()}});ro.observe($('gCaixa'));
 render();

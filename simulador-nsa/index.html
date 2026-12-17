@@ -102,6 +102,16 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.bar{grid-template-columns:110px minmax(0,1fr) 90px}}
 @media(prefers-reduced-motion:no-preference){.step,button{transition:background .15s}}
+.vf{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px 40px;margin:8px 0 28px}
+.vfz h3{margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid var(--g)}
+.vr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid light-dark(#e3e8e5,#2b3530)}
+.vr.vt{border-bottom:0}.vl{font-size:14px;font-weight:600}
+.vb{display:flex;align-items:center;gap:8px;min-height:20px;font-size:14px;font-variant-numeric:tabular-nums}
+.vb i{display:block;height:14px;border-radius:3px;flex:none}.vb small{color:var(--mut);font-size:12px}
+.vb.me i,.vleg .me i{background:var(--acc)}.vb.ma i,.vleg .ma i{background:var(--g)}
+.vb span:only-child{padding-left:0}
+.vleg{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;margin:4px 0 6px}.vleg span{display:flex;align-items:center;gap:6px}.vleg i{display:inline-block;width:14px;height:14px;border-radius:3px}
+@media(max-width:700px){.vr{grid-template-columns:minmax(0,1fr)}.vr .vl{margin-bottom:2px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -112,14 +122,14 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
   <p>Fazendas Mangabinha e Aroeiras, set/26 a jun/28. Base realizada: aporte de R$ 20 mi e compra de 3.598 animais por R$ 16,06 mi (nov/26). Escolha um cenário e ajuste as premissas.</p>
   <div id="achado">Calculando…</div>
   <div class="tabs" role="tablist" aria-label="Cenários">
-   <button class="tab" role="tab" id="tab-maior" data-c="maior" aria-selected="true"></button>
-   <button class="tab" role="tab" id="tab-menor" data-c="menor" aria-selected="false"></button>
+   <button class="tab" role="tab" id="tab-menor" data-c="menor" aria-selected="true"></button>
+   <button class="tab" role="tab" id="tab-maior" data-c="maior" aria-selected="false"></button>
   </div>
  </div>
 </header>
 
 <section class="band" id="projecao"><div class="wrap">
- <h2 id="cenTit">Maior retenção</h2>
+ <h2 id="cenTit">Menor retenção</h2>
  <p class="lead" id="cenLead"></p>
  <div class="sim">
   <aside>
@@ -177,6 +187,17 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
  </div>
 </div></section>
 
+<section class="band" id="movimento"><div class="wrap">
+ <h2>Rebanho: o que entra, o que sai e o que fica</h2>
+ <p class="lead">Cabeças por categoria nos dois cenários. As compras são as mesmas (realizadas); o que muda é quanto se vende e, por isso, quanto fica na fazenda em jun/28.</p>
+ <h3>Vendas por fazenda e categoria (cabeças)</h3>
+ <div class="vleg"><span class="me"><i></i>Menor retenção (plano desenhado)</span><span class="ma"><i></i>Maior retenção</span></div>
+ <div class="vf" id="gVend"></div>
+ <h3>Todas as categorias, as duas fazendas somadas</h3>
+ <div class="scroll"><table class="stack" id="tMov"></table></div>
+ <div id="conta"></div>
+</div></section>
+
 <section class="band" id="comparar"><div class="wrap">
  <h2>Os dois cenários lado a lado</h2>
  <p class="lead">Reter animais troca caixa por arrobas na fazenda. A última linha soma o caixa e o estoque de jun/28.</p>
@@ -186,8 +207,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
  <details><summary>Fluxo de caixa mensal do cenário</summary><div class="scroll"><table id="tFluxo"></table></div></details>
  <p class="note">Nascimentos de out/26 mantidos como previstos (1.787); premissas valem a partir da monta 26/27. Pesos estimados pelas curvas de ganho de peso da planilha (aba Cadastros); a contagem de cabeças confere com a planilha v10.</p>
 </div></section>
-<script>
-// Motor do simulador: rebanho por lote (fazenda, categoria, cabeças, peso) mês a mês + caixa.
+<script>// Motor do simulador: rebanho por lote (fazenda, categoria, cabeças, peso) mês a mês + caixa.
 const MESES=['set/26','out/26','nov/26','dez/26','jan/27','fev/27','mar/27','abr/27','mai/27','jun/27','jul/27','ago/27','set/27','out/27','nov/27','dez/27','jan/28','fev/28','mar/28','abr/28','mai/28','jun/28'];
 const DIAS=[30,31,30,31,31,28,31,30,31,30,31,31,30,31,30,31,31,29,31,30,31,30];
 const CAL=[2,3,4,5,6,7,8,9,10,11,0,1,2,3,4,5,6,7,8,9,10,11]; // índice jul=0
@@ -303,10 +323,7 @@ function simular(P){
   return{estado,vendas,fluxo,ciclo,min,compras};
 }
 if(typeof module!=='undefined')module.exports={simular,PADRAO,MESES,CATS,FAZ,AREA,SUPORTE,CAL,COMPRAS};
-
-</script>
-<script>
-{
+</script><script>{
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
 const n2=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -316,11 +333,11 @@ const mi=x=>sg(x)+'R$ '+n2.format(Math.abs(x)/1e6)+' mi';
 const rs=x=>sg(x)+'R$ '+nf.format(Math.abs(Math.round(x)));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NOME={maior:'Maior retenção',menor:'Menor retenção'};
-const LEAD={maior:'Vende só o que o plano já previa vender: machos da Mangabinha e bezerras da Aroeiras na desmama de jun/27. O resto fica na fazenda ganhando peso.',
- menor:'Vende mais animais para fazer caixa: machos e parte das bezerras nas desmamas de jun/27 e jun/28, e todo o lote de garrotes comprados. Valores sugeridos; ajuste à vontade.'};
-const DEF={maior:{...PADRAO},menor:{...PADRAO,vMachoAro27:100,vFemeaMang27:50,vMacho28:100,vFemea28:50,vGarrote:100}};
+const LEAD={menor:'É o cenário que já estava desenhado no plano: vende os machos desmamados da Mangabinha e as bezerras da Aroeiras em jun/27, as novilhas compradas vazias, as vacas de descarte, 60 touros e 60% dos garrotes comprados.',
+ maior:'Segura na fazenda os machos desmamados da Mangabinha e as bezerras da Aroeiras de jun/27. Continua vendendo só descarte (novilhas vazias e vacas de descarte), 60 touros e 60% dos garrotes. Valores sugeridos; ajuste à vontade.'};
+const DEF={menor:{...PADRAO},maior:{...PADRAO,vMachoMang27:0,vFemeaAro27:0}};
 const ids=Object.keys(PADRAO).filter(k=>k!=='compras');
-const KEY='nsa-sim-2';
+const KEY='nsa-sim-3';
 let state;
 const lerForm=()=>{const P={compras:'realizado'};ids.forEach(k=>{const v=parseFloat($(k).value);P[k]=isFinite(v)?v:DEF[state.sel][k]});return P};
 const porForm=P=>ids.forEach(k=>$(k).value=P[k]);
@@ -373,9 +390,9 @@ function render(){
  state.cen[state.sel]=lerForm();salvar();
  const S={maior:resumo(state.cen.maior),menor:resumo(state.cen.menor)};const a=S[state.sel],o=S[state.sel==='maior'?'menor':'maior'];
  atual=a;outro=o;const nomeO=NOME[state.sel==='maior'?'menor':'maior'];
- ['maior','menor'].forEach(c=>{const s=S[c],t=$('tab-'+c);t.setAttribute('aria-selected',c===state.sel);
+ ['menor','maior'].forEach(c=>{const s=S[c],t=$('tab-'+c);t.setAttribute('aria-selected',c===state.sel);
   t.innerHTML=`<small>Cenário</small><strong>${NOME[c]}</strong><div class="vs"><div>Caixa jun/28<b class="${s.caixa<0?'neg':''}">${mi(s.caixa)}</b></div><div>Estoque jun/28<b>${mi(s.est)}</b></div><div>Rebanho jun/28<b>${num(s.reb)}</b></div></div>`});
- $('achado').innerHTML=`Maior retenção: <b>${mi(S.maior.caixa)}</b> em caixa e <b>${mi(S.maior.est)}</b> em animais em jun/28. Menor retenção: <b>${mi(S.menor.caixa)}</b> em caixa e <b>${mi(S.menor.est)}</b> em animais.`;
+ $('achado').innerHTML=`Em jun/28 · Menor retenção (plano desenhado): <b>${mi(S.menor.caixa)}</b> em caixa e <b>${mi(S.menor.est)}</b> em animais. Maior retenção: <b>${mi(S.maior.caixa)}</b> em caixa e <b>${mi(S.maior.est)}</b> em animais.`;
  $('cenTit').textContent=NOME[state.sel];$('cenLead').textContent=LEAD[state.sel];
  const P=a.P;$('desmama').textContent=`Desmama resultante: ${n2.format(P.prenhez*(1-P.aborto/100)*(1-P.mort/100))}% · descarte de vacas: ${n2.format(100-P.prenhez*(1-P.aborto/100)*(1-P.mort/100))}%`;
  const kp=[['Caixa em jun/28',mi(a.caixa),nomeO+': '+mi(o.caixa),a.caixa<0],['Menor saldo',mi(a.min.v),MESES[a.min.m],a.min.v<0],['Estoque em jun/28',mi(a.est),num(a.arr)+' @ · '+num(a.reb)+' cab.'],['Vendas no período',mi(a.vend),num(a.cab)+' cab.']];
@@ -392,11 +409,35 @@ function render(){
  const i0=blocoEstoque(estInicial(),P.arroba,'iniFig','tIni'),i1=blocoEstoque(somaFaz(a.r.estado[MESES.length-1]),P.arroba,'fimFig','tFim');
  $('fimTit').textContent='Fim · jun/28 · '+NOME[state.sel];
  $('estLead').textContent=`${NOME[state.sel]}: o rebanho vai de ${num(i0.n)} para ${num(i1.n)} cabeças e o estoque, de ${num(i0.arr)} @ (${mi(i0.rs)}) para ${num(i1.arr)} @ (${mi(i1.rs)}).`;
+
+ // movimentação por categoria
+ const CATV={'Machos desmamados':'Macho D','Bezerras desmamadas':'Fêmea D','Novilhas compradas vazias':'Novilha','Vacas de descarte':'Fêmea Engorda','Vacas de descarte (inventário)':'Fêmea Engorda','Touros PO':'Touros','Garrotes (lote comprado)':'Garrote'};
+ const NOMEMOV={'Matrizes':'Matrizes','Novilha':'Novilhas','Fêmea D':'Bezerras / fêmeas desmamadas','Bezerra F':'Bezerras (0–8 m)','Fêmea Engorda':'Vacas de descarte','Bezerro M':'Bezerros (0–8 m)','Macho D':'Machos desmamados','Garrote':'Garrotes','Boi':'Bois','Touros':'Touros'};
+ const comp={};COMPRAS.realizado.forEach(c=>comp[c.cat]=(comp[c.cat]||0)+c.n);
+ const mov=s=>{const v={},m={};s.r.vendas.forEach(x=>{const c=CATV[x.rotulo];v[c]=(v[c]||0)+x.n;(m[c]=m[c]||new Set).add(MESES[x.m])});return{v,m,fim:somaFaz(s.r.estado[MESES.length-1])}};
+ const MA=mov(S.maior),ME=mov(S.menor);
+ const cats=ORDEM.filter(c=>comp[c]||MA.v[c]||ME.v[c]||MA.fim[c].n||ME.fim[c].n);
+ const qd=(m,c)=>m.v[c]?`${num(m.v[c])} <small style="color:var(--mut)">(${[...m.m[c]].join(', ')})</small>`:'–';
+ const T=k=>cats.reduce((a,c)=>a+(k(c)||0),0);
+ $('tMov').innerHTML='<thead><tr><th>Categoria</th><th>Comprado</th><th>Vendido · menor ret.</th><th>Vendido · maior ret.</th><th>Fica jun/28 · menor</th><th>Fica jun/28 · maior</th></tr></thead><tbody>'+
+  cats.map(c=>`<tr><td>${NOMEMOV[c]}</td><td>${comp[c]?num(comp[c]):'–'}</td><td>${qd(ME,c)}</td><td>${qd(MA,c)}</td><td>${num(ME.fim[c].n)}</td><td>${num(MA.fim[c].n)}</td></tr>`).join('')+
+  `<tr class="tot"><td>Total</td><td>${num(T(c=>comp[c]))}</td><td>${num(T(c=>ME.v[c]))}</td><td>${num(T(c=>MA.v[c]))}</td><td>${num(T(c=>ME.fim[c].n))}</td><td>${num(T(c=>MA.fim[c].n))}</td></tr></tbody>`;
+ // vendas por fazenda (visual)
+ const porFaz=s=>{const o={};s.r.vendas.forEach(x=>{const c=CATV[x.rotulo],k=o[x.faz]=o[x.faz]||{};const e=k[c]=k[c]||{n:0,m:new Set};e.n+=x.n;e.m.add(MESES[x.m])});return o};
+ const VM=porFaz(S.menor),VX=porFaz(S.maior);let mx=1;[VM,VX].forEach(o=>Object.values(o).forEach(k=>Object.values(k).forEach(e=>mx=Math.max(mx,e.n))));
+ const barra=(e,cls)=>{const n=e?e.n:0;return`<div class="vb ${cls}"><i style="width:${n?Math.max(.6,n/mx*100*.78):0}%"></i><span>${n?num(n):'0 · fica na fazenda'}${n?` <small>${[...e.m].join(', ')}</small>`:''}</span></div>`};
+ $('gVend').innerHTML=FAZ.map(f=>{const a=VM[f]||{},b=VX[f]||{};const cs=ORDEM.filter(c=>a[c]||b[c]);const tt=o=>cs.reduce((t,c)=>t+(o[c]?o[c].n:0),0);
+  return`<div class="vfz"><h3>${f}</h3>`+cs.map(c=>`<div class="vr"><div class="vl">${NOMEMOV[c]}</div><div>${barra(a[c],'me')}${barra(b[c],'ma')}</div></div>`).join('')+
+  `<div class="vr vt"><div class="vl">Total vendido</div><div><div class="vb me"><span><b>${num(tt(a))}</b> cab. · menor retenção</span></div><div class="vb ma"><span><b>${num(tt(b))}</b> cab. · maior retenção</span></div></div></div></div>`}).join('');
+ const nasc=s=>1787+FAZ.reduce((a,f)=>a+s.r.ciclo[f].nascV27+(s.r.ciclo[f].nascC27||0),0);
+ const conta=(nome,s,M)=>{const ini=3443,cp=T(c=>comp[c]),na=nasc(s),vd=T(c=>M.v[c]),fim=T(c=>M.fim[c].n),mo=ini+cp+na-vd-fim;
+  return`<div class="bar" style="grid-template-columns:150px minmax(0,1fr)"><span><b>${nome}</b></span><span>${num(ini)} no início + ${num(cp)} comprados + ${num(na)} nascidos − ${num(mo)} mortos − <b>${num(vd)} vendidos</b> = <b>${num(fim)} em jun/28</b></span></div>`};
+ $('conta').innerHTML='<h3>A conta do rebanho</h3>'+conta('Menor retenção',S.menor,ME)+conta('Maior retenção',S.maior,MA);
  // comparação
  const linhas=[['Vendas de animais (cab.)',s=>s.cab,num],['Vendas de animais (R$)',s=>s.vend,mi],['Custeio no período',s=>s.custeio,mi],['Menor saldo de caixa',s=>s.min.v,mi,s=>MESES[s.min.m]],
   ['Caixa em jun/28',s=>s.caixa,mi],['Rebanho em jun/28 (cab.)',s=>s.reb,num],['Estoque em jun/28 (@)',s=>s.arr,num],['Estoque em jun/28 (R$)',s=>s.est,mi],['Caixa + estoque em jun/28',s=>s.caixa+s.est,mi]];
- $('tComp').innerHTML='<thead><tr><th>Indicador</th><th>Maior retenção</th><th>Menor retenção</th><th>Diferença</th></tr></thead><tbody>'+
-  linhas.map(([l,f,fm,x],k)=>{const A=f(S.maior),B=f(S.menor);return`<tr class="${k===linhas.length-1?'tot':''}"><td>${l}</td><td class="${A<0?'neg':''}">${fm(A)}${x?' ('+x(S.maior)+')':''}</td><td class="${B<0?'neg':''}">${fm(B)}${x?' ('+x(S.menor)+')':''}</td><td>${fm(A-B)}</td></tr>`}).join('')+'</tbody>';
+ $('tComp').innerHTML='<thead><tr><th>Indicador</th><th>Menor retenção</th><th>Maior retenção</th><th>Diferença (maior − menor)</th></tr></thead><tbody>'+
+  linhas.map(([l,f,fm,x],k)=>{const A=f(S.menor),B=f(S.maior);return`<tr class="${k===linhas.length-1?'tot':''}"><td>${l}</td><td class="${A<0?'neg':''}">${fm(A)}${x?' ('+x(S.menor)+')':''}</td><td class="${B<0?'neg':''}">${fm(B)}${x?' ('+x(S.maior)+')':''}</td><td>${fm(B-A)}</td></tr>`}).join('')+'</tbody>';
  const vm=a.r.vendas.find(v=>v.rotulo==='Machos desmamados');
  $('nArroba').textContent=`No estoque, a @ (30 kg vivos) vale R$ ${nf.format(P.arroba)}, ou R$ ${n2.format(P.arroba/30)} por kg vivo.`+(vm?` Na venda, o macho desmamado sai a R$ ${nf.format(vm.preco)}, cerca de R$ ${n2.format(vm.preco/vm.kg)} por kg vivo.`:'')+' Quanto maior essa diferença, mais a venda favorece o cenário de menor retenção na soma caixa + estoque.';
  $('tVendas').innerHTML='<thead><tr><th>Mês</th><th class="l">Fazenda</th><th class="l">Venda</th><th>Cab.</th><th>R$/cab.</th><th>Total</th></tr></thead><tbody>'+
@@ -407,7 +448,7 @@ function render(){
 }
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const src=d&&d.cen?d:ls;state={sel:src.sel==='menor'?'menor':'maior',cen:{maior:{...DEF.maior,...(src.cen?.maior||{})},menor:{...DEF.menor,...(src.cen?.menor||{})}}};
+ const src=d&&d.cen&&d.v===3?d:(ls.v===3?ls:{});state={v:3,sel:src.sel==='maior'?'maior':'menor',cen:{maior:{...DEF.maior,...(src.cen?.maior||{})},menor:{...DEF.menor,...(src.cen?.menor||{})}}};
  porForm(state.cen[state.sel]);render()}
 window.claude?.hot?.snapshot?.(()=>state);
 $('f').addEventListener('input',render);
@@ -418,7 +459,5 @@ $('gCaixa').addEventListener('click',escolher);$('gCaixa').addEventListener('poi
 const ro=new ResizeObserver(()=>{if(state)render()});ro.observe($('gCaixa'));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
-
 </script>
-</body>
-</html>
+</body></html>

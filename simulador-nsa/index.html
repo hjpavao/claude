@@ -140,7 +140,7 @@ select{font:16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1px soli
  </div>
  <h3>Compras: previsto e realizado</h3>
  <div class="scroll"><table class="stack" id="tCompras"></table></div>
- <p class="note">Peso médio das fêmeas: 302 kg; dos machos: 301 kg. Na projeção, as fêmeas compradas entram na monta 26/27 (as da Mangabinha em nov/26, as da Aroeiras em dez/26), e os machos entram como garrotes em recria.</p>
+ <p class="note">Peso médio das fêmeas: 302 kg; dos machos: 301 kg. Na projeção, todas as compras entram em nov/26 (as datas exatas não estão nos relatórios), as fêmeas compradas entram na monta 26/27, e os machos entram como garrotes em recria.</p>
 </div></section>
 
 <section class="band" id="projecao"><div class="wrap">
@@ -257,8 +257,8 @@ const COMPRAS={
  plano:[{faz:'Mangabinha',cat:'Novilha',n:3000,w:300,valor:12450000,mes:2,nome:'Novilhas aptas à reprodução'},
         {faz:'Aroeiras',cat:'Garrote',n:600,w:240,valor:2490000,mes:3,nome:'Garrotes'}],
  realizado:[{faz:'Mangabinha',cat:'Novilha',n:2369,w:302.037,valor:10309386.52,mes:2,nome:'Fêmeas',animais:9852820,frete:236673.92,comissao:219892.60},
-        {faz:'Aroeiras',cat:'Novilha',n:534,w:302.037,valor:2198113.44,mes:3,nome:'Fêmeas',animais:2104445.65,frete:38775.19,comissao:54892.60},
-        {faz:'Aroeiras',cat:'Garrote',n:695,w:300.81,valor:3549791.64,mes:3,nome:'Machos',animais:3390050,frete:56284.64,comissao:103457}]};
+        {faz:'Aroeiras',cat:'Novilha',n:534,w:302.037,valor:2198113.44,mes:2,nome:'Fêmeas',animais:2104445.65,frete:38775.19,comissao:54892.60},
+        {faz:'Aroeiras',cat:'Garrote',n:695,w:300.81,valor:3549791.64,mes:2,nome:'Machos',animais:3390050,frete:56284.64,comissao:103457}]};
 const PADRAO={compras:'realizado',prenhez:83,aborto:12,mort:5,machos:50,
   custeio1:600000,custeio2:720000,arroba:340,
   vMachoMang27:100,vFemeaMang27:0,vMachoAro27:0,vFemeaAro27:100,pMacho:3750,pFemea:3300,

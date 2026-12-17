@@ -190,7 +190,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
 <section class="band" id="movimento"><div class="wrap">
  <h2>Rebanho: o que entra, o que sai e o que fica</h2>
  <p class="lead">Cabeças por categoria nos dois cenários. As compras são as mesmas (realizadas); o que muda é quanto se vende e, por isso, quanto fica na fazenda em jun/28.</p>
- <h3>Vendas por fazenda e categoria (cabeças)</h3>
+ <h3>Vendas por safra e categoria (cabeças, as duas fazendas somadas)</h3>
  <div class="vleg"><span class="me"><i></i>Menor retenção (plano desenhado)</span><span class="ma"><i></i>Maior retenção</span></div>
  <div class="vf" id="gVend"></div>
  <h3>Todas as categorias, as duas fazendas somadas</h3>
@@ -423,11 +423,12 @@ function render(){
   cats.map(c=>`<tr><td>${NOMEMOV[c]}</td><td>${comp[c]?num(comp[c]):'–'}</td><td>${qd(ME,c)}</td><td>${qd(MA,c)}</td><td>${num(ME.fim[c].n)}</td><td>${num(MA.fim[c].n)}</td></tr>`).join('')+
   `<tr class="tot"><td>Total</td><td>${num(T(c=>comp[c]))}</td><td>${num(T(c=>ME.v[c]))}</td><td>${num(T(c=>MA.v[c]))}</td><td>${num(T(c=>ME.fim[c].n))}</td><td>${num(T(c=>MA.fim[c].n))}</td></tr></tbody>`;
  // vendas por fazenda (visual)
- const porFaz=s=>{const o={};s.r.vendas.forEach(x=>{const c=CATV[x.rotulo],k=o[x.faz]=o[x.faz]||{};const e=k[c]=k[c]||{n:0,m:new Set};e.n+=x.n;e.m.add(MESES[x.m])});return o};
+ const porFaz=s=>{const o={};s.r.vendas.forEach(x=>{const c=CATV[x.rotulo],k=o[x.m<=9?'s1':'s2']=o[x.m<=9?'s1':'s2']||{};const e=k[c]=k[c]||{n:0,m:new Set};e.n+=x.n;e.m.add(MESES[x.m])});return o};
  const VM=porFaz(S.menor),VX=porFaz(S.maior);let mx=1;[VM,VX].forEach(o=>Object.values(o).forEach(k=>Object.values(k).forEach(e=>mx=Math.max(mx,e.n))));
  const barra=(e,cls)=>{const n=e?e.n:0;return`<div class="vb ${cls}"><i style="width:${n?Math.max(.6,n/mx*100*.78):0}%"></i><span>${n?num(n):'0 · fica na fazenda'}${n?` <small>${[...e.m].join(', ')}</small>`:''}</span></div>`};
- $('gVend').innerHTML=FAZ.map(f=>{const a=VM[f]||{},b=VX[f]||{};const cs=ORDEM.filter(c=>a[c]||b[c]);const tt=o=>cs.reduce((t,c)=>t+(o[c]?o[c].n:0),0);
-  return`<div class="vfz"><h3>${f}</h3>`+cs.map(c=>`<div class="vr"><div class="vl">${NOMEMOV[c]}</div><div>${barra(a[c],'me')}${barra(b[c],'ma')}</div></div>`).join('')+
+ const SAF={s1:'Safra 26/27 · set/26 a jun/27',s2:'Safra 27/28 · jul/27 a jun/28'};
+ $('gVend').innerHTML=['s1','s2'].map(f=>{const a=VM[f]||{},b=VX[f]||{};const cs=ORDEM.filter(c=>a[c]||b[c]);const tt=o=>cs.reduce((t,c)=>t+(o[c]?o[c].n:0),0);
+  return`<div class="vfz"><h3>${SAF[f]}</h3>`+cs.map(c=>`<div class="vr"><div class="vl">${NOMEMOV[c]}</div><div>${barra(a[c],'me')}${barra(b[c],'ma')}</div></div>`).join('')+
   `<div class="vr vt"><div class="vl">Total vendido</div><div><div class="vb me"><span><b>${num(tt(a))}</b> cab. · menor retenção</span></div><div class="vb ma"><span><b>${num(tt(b))}</b> cab. · maior retenção</span></div></div></div></div>`}).join('');
  const nasc=s=>1787+FAZ.reduce((a,f)=>a+s.r.ciclo[f].nascV27+(s.r.ciclo[f].nascC27||0),0);
  const conta=(nome,s,M)=>{const ini=3443,cp=T(c=>comp[c]),na=nasc(s),vd=T(c=>M.v[c]),fim=T(c=>M.fim[c].n),mo=ini+cp+na-vd-fim;

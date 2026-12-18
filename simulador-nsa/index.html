@@ -233,7 +233,7 @@ table.est td{vertical-align:top;padding-top:12px;padding-bottom:12px}
  <div class="figs" id="kpis"></div>
  <ul class="alerts" id="alertas"></ul>
  <h3>Fluxo de caixa: entradas, saídas e saldo</h3>
- <div class="key"><span><i style="background:#5a6b63"></i>Aporte</span><span><i style="background:#c9b27a"></i>Vendas · Opção 1</span><span><i style="background:#6fae7f"></i>Vendas · Opção 2</span><span><i style="background:#9c5b3f"></i>Compras de gado</span><span><i style="background:#e3a76f"></i>Custeio</span><span><i style="background:#a07d2a;height:3px"></i>Saldo · Opção 1</span><span><i style="background:var(--g);height:3px"></i>Saldo · Opção 2</span></div>
+ <div class="key"><span><i style="background:#5a6b63"></i>Aporte</span><span><i style="background:#c9b27a"></i>Opção 1: vendas (acima de zero) e custeio (abaixo)</span><span><i style="background:#6fae7f"></i>Opção 2: vendas e custeio</span><span><i style="background:#9c5b3f"></i>Compras de gado</span><span><i style="background:#a07d2a;height:3px"></i>Saldo · Opção 1</span><span><i style="background:var(--g);height:3px"></i>Saldo · Opção 2</span></div>
  <svg class="chart" id="gCaixa" height="460" role="img" aria-label="Fluxo de caixa mensal das duas opções, com entradas, saídas e saldo"></svg>
  <div id="mesDet" class="det" aria-live="polite"></div>
 </div></section>
@@ -472,7 +472,7 @@ function fluxo(svg){const A=S.menor.r.fluxo,B=S.maior.r.fluxo,W=svg.clientWidth|
   if(i===0){s+=`<rect x="${x0}" width="${half*2}" y="${Y(20e6)}" height="${Y(0)-Y(20e6)}" fill="${CORES.aporte}"/>`;s+=`<text x="${X(i)}" y="${Y(20e6)-5}" text-anchor="middle" style="fill:var(--ink);font-size:12px">20 mi</text>`}
   else{[[x.venda,CORES.v1,x0],[B[i].venda,CORES.v2,x0+half]].forEach(([v,c,xx])=>{if(v>0)s+=`<rect x="${xx}" width="${half}" y="${Y(v)}" height="${Y(0)-Y(v)}" fill="${c}"/>`});
    const mx=Math.max(x.venda,B[i].venda);if(mx>=1e6)s+=`<text x="${X(i)}" y="${Y(mx)-5}" text-anchor="middle" style="fill:var(--ink);font-size:12px">${x.venda===B[i].venda?curto(mx):curto(x.venda)+' | '+curto(B[i].venda)}</text>`}
-  let b=0;[[x,x0],[B[i],x0+half]].forEach(([q,xx])=>{let bb=0;[[q.custeio,CORES.custeio],[q.compra,CORES.compra]].forEach(([v,c])=>{if(v>0){s+=`<rect x="${xx}" width="${half}" y="${Y(bb)}" height="${Y(bb-v)-Y(bb)}" fill="${c}"/>`;bb-=v}});b=Math.min(b,bb)});
+  let b=0;[[x,x0,CORES.v1],[B[i],x0+half,CORES.v2]].forEach(([q,xx,cc])=>{let bb=0;[[q.custeio,cc],[q.compra,CORES.compra]].forEach(([v,c])=>{if(v>0){s+=`<rect x="${xx}" width="${half}" y="${Y(bb)}" height="${Y(bb-v)-Y(bb)}" fill="${c}"/>`;bb-=v}});b=Math.min(b,bb)});
   if(-b>=2e6)s+=`<text x="${X(i)}" y="${Y(b)+14}" text-anchor="middle" style="fill:var(--ink);font-size:12px">${curto(b)}</text>`});
  [[sa,CORES.s1,'6 4'],[sb,CORES.s2,'']].forEach(([L,c,d])=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="3" ${d?`stroke-dasharray="${d}"`:''} points="${L.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
   L.forEach((v,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${v<0?4.5:2.5}" fill="${v<0?'var(--acc)':c}"/>`})});

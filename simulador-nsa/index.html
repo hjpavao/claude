@@ -165,6 +165,9 @@ table.est td{vertical-align:top;padding-top:12px;padding-bottom:12px}
 .ec b,table.est .tot b{font-family:Outfit,sans-serif;font-size:19px;font-weight:600}.ec small,table.est small{color:var(--mut);font-size:13px}
 .eb{display:block;height:6px;background:var(--line);border-radius:3px;margin:6px 0 4px;max-width:220px;overflow:hidden}.eb i{display:block;height:100%;border-radius:3px}
 .ed{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:baseline}.ez{color:var(--mut)}
+.vr.vt2{grid-template-columns:64px minmax(0,1fr);align-items:start}.vr.vt2.same{border-top:0;padding-top:0}.vr.vt{grid-template-columns:64px minmax(0,1fr)}
+.vt2 .vbar small,.vt2 .vbar b{white-space:nowrap}.vm{font-size:13px;font-weight:600;color:var(--mut);padding-top:1px}.vt2 .vl{margin-bottom:4px}
+@media(max-width:700px){.vr.vt2,.vr.vt{grid-template-columns:52px minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -247,8 +250,8 @@ table.est td{vertical-align:top;padding-top:12px;padding-bottom:12px}
 <section class="band" id="movimento"><div class="wrap">
  <h2>Rebanho: o que entra, o que sai e o que fica</h2>
  <p class="lead">Cabeças por categoria nas duas opções. As compras são as mesmas (realizadas); o que muda é quanto se vende e, por isso, quanto fica na fazenda em jun/28.</p>
- <h3>Vendas por safra e categoria (cabeças, as duas fazendas somadas)</h3>
- <div class="vleg"><span><i class="fm"></i>Mangabinha</span><span><i class="fa"></i>Aroeiras</span><span class="vk">Em cada categoria: linha de cima = Opção 1; linha de baixo = Opção 2.</span></div>
+ <h3>Vendas em ordem cronológica (cabeças, as duas fazendas somadas)</h3>
+ <div class="vleg"><span><i class="fm"></i>Mangabinha</span><span><i class="fa"></i>Aroeiras</span><span class="vk">Passe o mouse na barra para ver as cabeças de cada fazenda.</span></div>
  <div class="vf" id="gVend"></div>
  <h3>Todas as categorias, as duas fazendas somadas</h3>
  <div class="scroll"><table class="stack" id="tMov"></table></div>
@@ -524,13 +527,13 @@ function render(){
   cats.map(c=>`<tr><td>${NOMEMOV[c]}</td><td>${comp[c]?num(comp[c]):'–'}</td><td>${qd(ME,c)}</td><td>${qd(MA,c)}</td><td>${num(ME.fim[c].n)}</td><td>${num(MA.fim[c].n)}</td></tr>`).join('')+
   `<tr class="tot"><td>Total</td><td>${num(T(c=>comp[c]))}</td><td>${num(T(c=>ME.v[c]))}</td><td>${num(T(c=>MA.v[c]))}</td><td>${num(T(c=>ME.fim[c].n))}</td><td>${num(T(c=>MA.fim[c].n))}</td></tr></tbody>`;
  const porSaf=s=>{const o={};s.r.vendas.forEach(x=>{const c=CATV[x.rotulo],sf=x.m<=9?'s1':'s2',k=o[sf]=o[sf]||{};const e=k[c]=k[c]||{n:0,f:{}};e.n+=x.n;e.f[x.faz]=(e.f[x.faz]||0)+x.n});return o};
- const VM=porSaf(S.menor),VX=porSaf(S.maior);let mx=1;[VM,VX].forEach(o=>Object.values(o).forEach(k=>Object.values(k).forEach(e=>mx=Math.max(mx,e.n))));
+ const ROTV={'Novilhas compradas vazias':'Novilhas vazias','Novilhas vazias (da fazenda)':'Novilhas vazias','Vacas de descarte (inventário)':'Vacas de descarte','Garrotes (lote comprado)':'Garrotes comprados (boi gordo)'};
+ const linha=s=>{const o=new Map();s.r.vendas.forEach(x=>{const l=ROTV[x.rotulo]||x.rotulo,k=x.m+'|'+l;const e=o.get(k)||{m:x.m,l,n:0,v:0,f:{}};e.n+=x.n;e.v+=x.valor;e.f[x.faz]=(e.f[x.faz]||0)+x.n;o.set(k,e)});return[...o.values()].sort((a,b)=>a.m-b.m)};
+ const L1=linha(S.menor),L2=linha(S.maior),mx=Math.max(1,...L1.concat(L2).map(e=>e.n));
  const FC={Mangabinha:'fm',Aroeiras:'fa'};
- const barra=(e,rot)=>{const n=e?e.n:0;return`<div class="vb"><em>${rot}</em><span class="vbar">${n?FAZ.filter(f=>e.f[f]).map(f=>`<i class="${FC[f]}" style="width:${Math.max(.6,e.f[f]/mx*100*.72)}%" title="${f}: ${num(e.f[f])}"></i>`).join(''):''}<b>${n?num(n):'0'}</b></span></div>`};
- const SAF={s1:'Safra 26/27',s2:'Safra 27/28'};
- $('gVend').innerHTML=['s1','s2'].map(f=>{const a=VM[f]||{},b=VX[f]||{};const cs=ORDEM.filter(c=>a[c]||b[c]);const tt=o=>cs.reduce((t,c)=>t+(o[c]?o[c].n:0),0);
-  return`<div class="vfz"><h3>${SAF[f]}</h3>`+cs.map(c=>`<div class="vr"><div class="vl">${NOMEMOV[c]}</div><div>${barra(a[c],'Opção 1')}${barra(b[c],'Opção 2')}</div></div>`).join('')+
-  `<div class="vr vt"><div class="vl">Total vendido</div><div><div class="vb"><em>Opção 1</em><span><b>${num(tt(a))}</b> cab.</span></div><div class="vb"><em>Opção 2</em><span><b>${num(tt(b))}</b> cab.</span></div></div></div></div>`}).join('');
+ $('gVend').innerHTML=[['menor',L1],['maior',L2]].map(([c,L])=>`<div class="vfz"><h3>${ROT[c]} · ${NOME[c]}</h3>`+
+  L.map((e,k)=>`<div class="vr vt2${k&&L[k-1].m===e.m?' same':''}"><div class="vm">${k&&L[k-1].m===e.m?'':MESES[e.m]}</div><div><div class="vl">${esc(e.l)}</div><div class="vb"><span class="vbar">${FAZ.filter(f=>e.f[f]).map(f=>`<i class="${FC[f]}" style="width:${Math.max(.6,e.f[f]/mx*100*.5)}%" title="${f}: ${num(e.f[f])}"></i>`).join('')}<b>${num(e.n)}</b><small>&nbsp;cab. · ${mi(e.v)}</small></span></div></div></div>`).join('')+
+  `<div class="vr vt"><div class="vm"></div><div><div class="vb"><span><b>${num(L.reduce((s,e)=>s+e.n,0))}</b> cab. vendidas · <b>${mi(L.reduce((s,e)=>s+e.v,0))}</b></span></div></div></div></div>`).join('');
  const nasc=s=>1787+FAZ.reduce((a,f)=>a+s.r.ciclo[f].nascV27+(s.r.ciclo[f].nascC27||0),0);
  const conta=(nome,s,M)=>{const ini=3443,cp=T(c=>comp[c]),na=nasc(s),vd=T(c=>M.v[c]),fim=T(c=>M.fim[c].n),mo=ini+cp+na-vd-fim;
   return`<div class="bar" style="grid-template-columns:150px minmax(0,1fr)"><span><b>${nome}</b></span><span>${num(ini)} no início + ${num(cp)} comprados + ${num(na)} nascidos − ${num(mo)} mortos − <b>${num(vd)} vendidos</b> = <b>${num(fim)} em jun/28</b></span></div>`};

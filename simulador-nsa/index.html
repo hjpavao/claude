@@ -129,6 +129,8 @@ input.dif{border-color:var(--acc);background:light-dark(#fff3ec,#2a1a12);font-we
 @media(max-width:1100px){.cols3{grid-template-columns:minmax(0,1fr)}}
 .cols3 .inv{grid-template-columns:repeat(2,minmax(0,1fr))}
 .reset{margin-top:8px}
+tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
+#evolucao .duo h3{margin:6px 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -149,7 +151,20 @@ input.dif{border-color:var(--acc);background:light-dark(#fff3ec,#2a1a12);font-we
  </div>
 </div></section>
 
-<section class="band alt" id="projecao"><div class="wrap">
+<section class="band alt" id="evolucao"><div class="wrap">
+ <h2>Evolução do rebanho</h2>
+ <p class="lead">Cabeças por categoria, mês a mês, nas duas opções. Passe o mouse numa barra para ver os números do mês.</p>
+ <div class="key" id="kReb"></div>
+ <div class="duo">
+  <div><h3>Opção 1 · Venda na desmama</h3><svg class="chart" id="gReb1" height="340" role="img" aria-label="Rebanho por categoria, Opção 1"></svg></div>
+  <div><h3>Opção 2 · Ciclo completo</h3><svg class="chart" id="gReb2" height="340" role="img" aria-label="Rebanho por categoria, Opção 2"></svg></div>
+ </div>
+ <div id="rebDet" class="det" aria-live="polite"></div>
+ <h3>Calendário do rebanho (o que o modelo considera)</h3>
+ <div class="scroll"><table class="stack" id="tCal"></table></div>
+</div></section>
+
+<section class="band" id="projecao"><div class="wrap">
  <h2>Resultado</h2>
  <div class="figs" id="kpis"></div>
  <ul class="alerts" id="alertas"></ul>
@@ -159,7 +174,7 @@ input.dif{border-color:var(--acc);background:light-dark(#fff3ec,#2a1a12);font-we
  <div id="mesDet" class="det" aria-live="polite"></div>
 </div></section>
 
-<section class="band" id="estoque"><div class="wrap">
+<section class="band alt" id="estoque"><div class="wrap">
  <h2>Estoque de animais: início e fim</h2>
  <div class="cols3">
   <div><h3>Início · set/26</h3><div class="inv" id="iniFig"></div><div class="scroll"><table id="tIni"></table></div></div>
@@ -168,7 +183,7 @@ input.dif{border-color:var(--acc);background:light-dark(#fff3ec,#2a1a12);font-we
  </div>
 </div></section>
 
-<section class="band alt" id="movimento"><div class="wrap">
+<section class="band" id="movimento"><div class="wrap">
  <h2>Rebanho: o que entra, o que sai e o que fica</h2>
  <p class="lead">Cabeças por categoria nas duas opções. As compras são as mesmas (realizadas); o que muda é quanto se vende e, por isso, quanto fica na fazenda em jun/28.</p>
  <h3>Vendas por safra e categoria (cabeças, as duas fazendas somadas)</h3>
@@ -179,7 +194,7 @@ input.dif{border-color:var(--acc);background:light-dark(#fff3ec,#2a1a12);font-we
  <div id="conta"></div>
 </div></section>
 
-<section class="band" id="comparar"><div class="wrap">
+<section class="band alt" id="comparar"><div class="wrap">
  <h2>As duas opções lado a lado</h2>
  <p class="lead">Reter animais troca caixa por arrobas na fazenda. A última linha soma o caixa e o estoque de jun/28.</p>
  <div class="scroll"><table class="stack" id="tComp"></table></div>
@@ -394,7 +409,7 @@ function render(){
   const acima=MESES.filter((m,i)=>kgT(a.r.estado[i])>(SUPORTE.Mangabinha[CAL[i]]*AREA.Mangabinha+SUPORTE.Aroeiras[CAL[i]]*AREA.Aroeiras));
   if(acima.length)al.push(`${ROT[c]}: lotação acima do suporte das pastagens em ${acima.join(', ')}.`)});
  $('alertas').innerHTML=al.length?al.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="ok">Caixa positivo em todos os meses e lotação dentro do suporte nas duas opções.</li>';
- fluxo($('gCaixa'));detalhe(mesSel??S.maior.min.m);
+ fluxo($('gCaixa'));detalhe(mesSel??S.maior.min.m);rebanho();
  // estoque
  blocoEstoque(estInicial(),state.cen.menor.arroba,'iniFig','tIni');
  blocoEstoque(somaFaz(S.menor.r.estado.at(-1)),state.cen.menor.arroba,'fim1Fig','tFim1');
@@ -437,6 +452,47 @@ function render(){
  $('tFluxo').innerHTML='<thead><tr><th>Mês</th><th>Compras</th><th>Custeio</th><th>Entradas · Opção 1</th><th>Saldo · Opção 1</th><th>Entradas · Opção 2</th><th>Saldo · Opção 2</th></tr></thead><tbody>'+
   A.map((x,i)=>{const e1=(i===0?20e6:0)+x.venda,e2=(i===0?20e6:0)+B[i].venda;return`<tr><td>${MESES[i]}</td><td>${x.compra?rs(-x.compra):'–'}</td><td>${rs(-x.custeio)}</td><td>${e1?rs(e1):'–'}</td><td class="${x.saldo<0?'neg':''}">${rs(x.saldo)}</td><td>${e2?rs(e2):'–'}</td><td class="${B[i].saldo<0?'neg':''}">${rs(B[i].saldo)}</td></tr>`}).join('')+'</tbody>';
 }
+
+// ---- evolução do rebanho ----
+const GRP=[['Matrizes',['Matrizes'],'#1d4d38'],['Novilhas',['Novilha'],'#5f9a72'],['Bezerros mamando',['Bezerro M','Bezerra F'],'#a9d3b4'],['Desmamados',['Macho D','Fêmea D'],'#d39a2c'],['Garrotes e bois',['Garrote','Boi'],'#8a5a3b'],['Vacas de descarte',['Fêmea Engorda'],'#c8796b'],['Touros',['Touros'],'#5a6b63']];
+let rebSel=null;
+const grpMes=(r,i)=>{const o=somaFaz(r.estado[i]);return GRP.map(([n,cs])=>cs.reduce((a,c)=>a+o[c].n,0))};
+function rebChart(svg,r,ymax){const W=svg.clientWidth||600,H=+svg.getAttribute('height'),pd={l:52,r:12,t:22,b:28},n=MESES.length,bw=(W-pd.l-pd.r)/n;
+ const y=escala(0,ymax,5),Y=v=>pd.t+(H-pd.t-pd.b)*(1-(v-y.lo)/(y.hi-y.lo));let s=eixos(W,H,pd,y);
+ if(rebSel!=null)s+=`<rect class="sel" x="${pd.l+bw*rebSel}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"/>`;
+ for(let i=0;i<n;i++){const g=grpMes(r,i);let a=0;const x=pd.l+bw*i+bw*.14,w=bw*.72;
+  g.forEach((v,k)=>{if(v>0){s+=`<rect x="${x}" width="${w}" y="${Y(a+v)}" height="${Y(a)-Y(a+v)}" fill="${GRP[k][2]}"/>`;a+=v}});
+  if(i%3===0||i===n-1)s+=`<text x="${x+w/2}" y="${Y(a)-5}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${num(a)}</text>`;
+  s+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}: ${num(a)} cab.</title></rect>`}
+ svg.innerHTML=s}
+function rebDet(i){const g1=grpMes(S.menor.r,i),g2=grpMes(S.maior.r,i),t=g=>g.reduce((a,b)=>a+b,0);
+ $('rebDet').innerHTML=`<div><small>Mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],k)=>`<div><small>${n}</small><b>${num(g1[k])}${g1[k]!==g2[k]?' | '+num(g2[k]):''}</b></div>`).join('')+`<div><small>Total (Opção 1 | 2)</small><b>${num(t(g1))} | ${num(t(g2))}</b></div>`}
+function rebanho(){const mx=Math.max(...CEN.flatMap(c=>MESES.map((m,i)=>grpMes(S[c].r,i).reduce((a,b)=>a+b,0))));
+ $('kReb').innerHTML=GRP.map(([n,,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
+ rebChart($('gReb1'),S.menor.r,mx*1.08);rebChart($('gReb2'),S.maior.r,mx*1.08);rebDet(rebSel??MESES.length-1);
+ // calendário
+ const ev=[],add=(m,e,a,b)=>ev.push([m,e,a,b]);const sum=(s,f)=>FAZ.reduce((t,z)=>t+(f(s.r.ciclo[z])||0),0);
+ const P1=state.cen.menor,P2=state.cen.maior,A=S.menor,B=S.maior;
+ add(1,'Nascimentos (previsão mantida)',1787,1787);add(1,'Mortes: 1 touro e 1 boi',2,2);
+ add(2,'Compra: novilhas (2.369 Mangabinha + 534 Aroeiras) e 695 garrotes',3598,3598);
+ add(4,`Mortes de bezerros (${P1.mort}% | ${P2.mort}%)`,sum(A,c=>c.mortM26+c.mortF26),sum(B,c=>c.mortM26+c.mortF26));
+ add(7,`Diagnóstico: vacas vazias + perdas vão para descarte (prenhez ${P1.prenhez}% | ${P2.prenhez}%)`,sum(A,c=>c.descarte27),sum(B,c=>c.descarte27));
+ add(9,'Mortes de adultos (matrizes e garrotes)',33,33);
+ add(9,'Desmama: bezerros viram desmamados; desmamados viram novilhas e garrotes',null,null);
+ const h1=(s,P)=>FAZ.reduce((t,z)=>{const c=s.r.ciclo[z],mach=Math.round(c.nascV27*P.machos/100);return t+Math.round(mach/2)+Math.round((c.nascV27-mach)/2)},0);
+ add(11,'Nascimentos das vacas (1ª metade)',h1(A,P1),h1(B,P2));
+ add(12,'Nascimentos das novilhas compradas',sum(A,c=>c.nascC27),sum(B,c=>c.nascC27));
+ add(14,'Nascimentos das vacas (2ª metade)',sum(A,c=>c.nascV27)-h1(A,P1),sum(B,c=>c.nascV27)-h1(B,P2));
+ add(16,`Mortes de bezerros (${P1.mort}% | ${P2.mort}%)`,sum(A,c=>c.mortM27+c.mortF27),sum(B,c=>c.mortM27+c.mortF27));
+ add(19,'Diagnóstico: vacas vazias + perdas vão para descarte',sum(A,c=>c.descarte28),sum(B,c=>c.descarte28));
+ add(21,'Mortes de adultos (matrizes e garrotes)',47,47);
+ add(21,'Desmama e mudança de categoria',null,null);
+ const vg=s=>{const o={};s.r.vendas.forEach(v=>{const k=v.m+'|'+v.rotulo;o[k]=(o[k]||0)+v.n});return o};const v1=vg(A),v2=vg(B);
+ new Set([...Object.keys(v1),...Object.keys(v2)]).forEach(k=>{const[m,r]=k.split('|');add(+m,'Venda: '+r,v1[k]||0,v2[k]||0)});
+ ev.sort((p,q)=>p[0]-q[0]);
+ const f=v=>v==null?'–':num(v);
+ $('tCal').innerHTML='<thead><tr><th>Mês</th><th class="l">Evento</th><th>Opção 1 (cab.)</th><th>Opção 2 (cab.)</th></tr></thead><tbody>'+
+  ev.map(([m,e,a,b])=>`<tr class="${a!=null&&b!=null&&Math.round(a)!==Math.round(b)?'difr':''}"><td>${MESES[m]}</td><td class="l">${esc(e)}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')+'</tbody>'}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  const src=d&&d.cen&&d.v===6?d:(ls.v===6?ls:{});state={v:6,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
@@ -445,7 +501,8 @@ window.claude?.hot?.snapshot?.(()=>state);
 CEN.forEach(c=>$('f-'+c).addEventListener('input',render));
 document.querySelectorAll('.reset').forEach(b=>b.addEventListener('click',()=>{porForm(b.dataset.c,DEF[b.dataset.c]);render()}));
 const escolher=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(e.type==='click'||mesSel!==m){mesSel=m;fluxo($('gCaixa'));detalhe(m)}};
-$('gCaixa').addEventListener('click',escolher);$('gCaixa').addEventListener('pointerover',escolher);
+$('gCaixa').addEventListener('click',escolher);
+const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};['gReb1','gReb2'].forEach(g=>{$(g).addEventListener('click',escReb);$(g).addEventListener('pointerover',escReb)});$('gCaixa').addEventListener('pointerover',escolher);
 const ro=new ResizeObserver(()=>{if(state)render()});ro.observe($('gCaixa'));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

@@ -135,6 +135,8 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 .opsel button{border:0;border-radius:0;min-height:44px;padding:0 18px;background:var(--bg);color:var(--g)}
 .opsel button[aria-pressed=true]{background:var(--g);color:#fff}
 @media(max-width:600px){.opsel{display:grid;grid-template-columns:1fr}}
+.opsel3{grid-template-columns:repeat(3,auto)}
+.det small+b+small,.det b+small{display:block;color:var(--mut);font-size:12px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -169,7 +171,20 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
  <div class="scroll"><table class="stack" id="tCal"></table></div>
 </div></section>
 
-<section class="band" id="projecao"><div class="wrap">
+<section class="band" id="lotacao"><div class="wrap">
+ <h2>Taxa de lotação × suporte das pastagens</h2>
+ <p class="lead">Peso vivo por hectare (kg/ha) mês a mês nas duas opções, comparado ao suporte médio das pastagens. 1 UA = 450 kg.</p>
+ <div class="opsel opsel3" role="group" aria-label="Fazenda do gráfico">
+  <button type="button" data-faz="todas" aria-pressed="true">As duas fazendas</button>
+  <button type="button" data-faz="Mangabinha" aria-pressed="false">Mangabinha</button>
+  <button type="button" data-faz="Aroeiras" aria-pressed="false">Aroeiras</button>
+ </div>
+ <div class="key"><span><i style="background:#c9b27a"></i>Lotação · Opção 1</span><span><i style="background:#6fae7f"></i>Lotação · Opção 2</span><span><i style="background:var(--acc);height:3px"></i>Suporte das pastagens</span></div>
+ <svg class="chart" id="gLot" height="380" role="img" aria-label="Lotação em kg por hectare e suporte das pastagens, mês a mês"></svg>
+ <div id="lotDet" class="det" aria-live="polite"></div>
+</div></section>
+
+<section class="band alt" id="projecao"><div class="wrap">
  <h2>Resultado</h2>
  <div class="figs" id="kpis"></div>
  <ul class="alerts" id="alertas"></ul>
@@ -179,7 +194,7 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
  <div id="mesDet" class="det" aria-live="polite"></div>
 </div></section>
 
-<section class="band alt" id="estoque"><div class="wrap">
+<section class="band" id="estoque"><div class="wrap">
  <h2>Estoque de animais: início e fim</h2>
  <div class="cols3">
   <div><h3>Início · set/26</h3><div class="inv" id="iniFig"></div><div class="scroll"><table id="tIni"></table></div></div>
@@ -188,7 +203,7 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
  </div>
 </div></section>
 
-<section class="band" id="movimento"><div class="wrap">
+<section class="band alt" id="movimento"><div class="wrap">
  <h2>Rebanho: o que entra, o que sai e o que fica</h2>
  <p class="lead">Cabeças por categoria nas duas opções. As compras são as mesmas (realizadas); o que muda é quanto se vende e, por isso, quanto fica na fazenda em jun/28.</p>
  <h3>Vendas por safra e categoria (cabeças, as duas fazendas somadas)</h3>
@@ -199,7 +214,7 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
  <div id="conta"></div>
 </div></section>
 
-<section class="band alt" id="comparar"><div class="wrap">
+<section class="band" id="comparar"><div class="wrap">
  <h2>As duas opções lado a lado</h2>
  <p class="lead">Reter animais troca caixa por arrobas na fazenda. A última linha soma o caixa e o estoque de jun/28.</p>
  <div class="scroll"><table class="stack" id="tComp"></table></div>
@@ -414,7 +429,7 @@ function render(){
   const acima=MESES.filter((m,i)=>kgT(a.r.estado[i])>(SUPORTE.Mangabinha[CAL[i]]*AREA.Mangabinha+SUPORTE.Aroeiras[CAL[i]]*AREA.Aroeiras));
   if(acima.length)al.push(`${ROT[c]}: lotação acima do suporte das pastagens em ${acima.join(', ')}.`)});
  $('alertas').innerHTML=al.length?al.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="ok">Caixa positivo em todos os meses e lotação dentro do suporte nas duas opções.</li>';
- fluxo($('gCaixa'));detalhe(mesSel??S.maior.min.m);rebanho();
+ fluxo($('gCaixa'));detalhe(mesSel??S.maior.min.m);rebanho();lotacao();
  // estoque
  blocoEstoque(estInicial(),state.cen.menor.arroba,'iniFig','tIni');
  blocoEstoque(somaFaz(S.menor.r.estado.at(-1)),state.cen.menor.arroba,'fim1Fig','tFim1');
@@ -474,7 +489,7 @@ function rebDet(i){const g=grpMes(S[rebOp].r,i),t=g.reduce((a,b)=>a+b,0);
  $('rebDet').innerHTML=`<div><small>${ROT[rebOp]} · mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],k)=>`<div><small>${n}</small><b>${num(g[k])}</b></div>`).join('')+`<div><small>Total</small><b>${num(t)}</b></div>`}
 function rebanho(){const mx=Math.max(...CEN.flatMap(c=>MESES.map((m,i)=>grpMes(S[c].r,i).reduce((a,b)=>a+b,0))));
  $('kReb').innerHTML=GRP.map(([n,,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
- rebChart($('gReb'),S[rebOp].r,mx*1.08);document.querySelectorAll('.opsel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
+ rebChart($('gReb'),S[rebOp].r,mx*1.08);document.querySelectorAll('#evolucao .opsel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
  // calendário
  const ev=[],add=(m,e,a,b)=>ev.push([m,e,a,b]);const sum=(s,f)=>FAZ.reduce((t,z)=>t+(f(s.r.ciclo[z])||0),0);
  const P1=state.cen.menor,P2=state.cen.maior,A=S.menor,B=S.maior;
@@ -498,6 +513,25 @@ function rebanho(){const mx=Math.max(...CEN.flatMap(c=>MESES.map((m,i)=>grpMes(S
  const f=v=>v==null?'–':num(v);
  $('tCal').innerHTML='<thead><tr><th>Mês</th><th class="l">Evento</th><th>Opção 1 (cab.)</th><th>Opção 2 (cab.)</th></tr></thead><tbody>'+
   ev.map(([m,e,a,b])=>`<tr class="${a!=null&&b!=null&&Math.round(a)!==Math.round(b)?'difr':''}"><td>${MESES[m]}</td><td class="l">${esc(e)}</td><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')+'</tbody>'}
+
+// ---- lotação ----
+let lotFaz='todas',lotSel=null;
+const lotMes=(r,i,fz)=>{const fs=fz==='todas'?FAZ:[fz];const kg=fs.reduce((t,f)=>t+CATS.reduce((a,c)=>a+r.estado[i][f][c].kg,0),0),ha=fs.reduce((t,f)=>t+AREA[f],0);
+ return{kg:kg/ha,sup:fs.reduce((t,f)=>t+SUPORTE[f][CAL[i]]*AREA[f],0)/ha}};
+function lotacao(){const svg=$('gLot'),W=svg.clientWidth||700,H=+svg.getAttribute('height'),pd={l:52,r:12,t:22,b:28},n=MESES.length,bw=(W-pd.l-pd.r)/n;
+ const a=MESES.map((m,i)=>lotMes(S.menor.r,i,lotFaz)),b=MESES.map((m,i)=>lotMes(S.maior.r,i,lotFaz));
+ const y=escala(0,Math.max(...a.map(x=>x.kg),...b.map(x=>x.kg),...a.map(x=>x.sup))*1.1,5),Y=v=>pd.t+(H-pd.t-pd.b)*(1-(v-y.lo)/(y.hi-y.lo)),X=i=>pd.l+bw*(i+.5);
+ let s=eixos(W,H,pd,y);if(lotSel!=null)s+=`<rect class="sel" x="${pd.l+bw*lotSel}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"/>`;
+ const hw=bw*.34;
+ a.forEach((p,i)=>{const x0=pd.l+bw*i+bw*.16;[[p.kg,'#c9b27a',x0],[b[i].kg,'#6fae7f',x0+hw]].forEach(([v,c,xx])=>{s+=`<rect x="${xx}" width="${hw}" y="${Y(v)}" height="${Y(0)-Y(v)}" fill="${c}"/>`})});
+ s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="3" points="${a.map((p,i)=>X(i)+','+Y(p.sup)).join(' ')}"/>`;
+ a.forEach((p,i)=>{if(b[i].kg>p.sup||p.kg>p.sup)s+=`<circle cx="${X(i)}" cy="${Y(Math.max(p.kg,b[i].kg))-8}" r="4" fill="var(--acc)"/>`;
+  s+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}</title></rect>`});
+ svg.innerHTML=s;document.querySelectorAll('#lotacao .opsel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.faz===lotFaz));
+ const i=lotSel??a.reduce((k,p,j)=>Math.max(p.kg,b[j].kg)/p.sup>Math.max(a[k].kg,b[k].kg)/a[k].sup?j:k,0),ua=v=>n2.format(v/450);
+ const pc=v=>Math.round(v/a[i].sup*100)+'% do suporte';
+ $('lotDet').innerHTML=[['Mês',MESES[i]],['Suporte',num(a[i].sup)+' kg/ha · '+ua(a[i].sup)+' UA/ha'],['Opção 1',num(a[i].kg)+' kg/ha · '+ua(a[i].kg)+' UA/ha',pc(a[i].kg),a[i].kg>a[i].sup],['Opção 2',num(b[i].kg)+' kg/ha · '+ua(b[i].kg)+' UA/ha',pc(b[i].kg),b[i].kg>a[i].sup]]
+  .map(([k,v,sub,ng])=>`<div><small>${k}</small><b class="${ng?'neg':''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
  const src=d&&d.cen&&d.v===6?d:(ls.v===6?ls:{});state={v:6,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
@@ -507,7 +541,8 @@ CEN.forEach(c=>$('f-'+c).addEventListener('input',render));
 document.querySelectorAll('.reset').forEach(b=>b.addEventListener('click',()=>{porForm(b.dataset.c,DEF[b.dataset.c]);render()}));
 const escolher=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(e.type==='click'||mesSel!==m){mesSel=m;fluxo($('gCaixa'));detalhe(m)}};
 $('gCaixa').addEventListener('click',escolher);
-const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};$('gReb').addEventListener('click',escReb);$('gReb').addEventListener('pointerover',escReb);document.querySelectorAll('.opsel button').forEach(x=>x.addEventListener('click',()=>{rebOp=x.dataset.op;rebanho()}));$('gCaixa').addEventListener('pointerover',escolher);
+const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};$('gReb').addEventListener('click',escReb);
+const escLot=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(lotSel!==m){lotSel=m;lotacao()}};$('gLot').addEventListener('click',escLot);$('gLot').addEventListener('pointerover',escLot);document.querySelectorAll('#lotacao .opsel button').forEach(x=>x.addEventListener('click',()=>{lotFaz=x.dataset.faz;lotacao()}));$('gReb').addEventListener('pointerover',escReb);document.querySelectorAll('#evolucao .opsel button').forEach(x=>x.addEventListener('click',()=>{rebOp=x.dataset.op;rebanho()}));$('gCaixa').addEventListener('pointerover',escolher);
 const ro=new ResizeObserver(()=>{if(state)render()});ro.observe($('gCaixa'));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

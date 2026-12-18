@@ -265,7 +265,7 @@ const COMPRAS={
  realizado:[{faz:'Mangabinha',cat:'Novilha',n:2369,w:302.037,valor:10309386.52,mes:2,nome:'Fêmeas',animais:9852820,frete:236673.92,comissao:219892.60},
         {faz:'Aroeiras',cat:'Novilha',n:534,w:302.037,valor:2198113.44,mes:2,nome:'Fêmeas',animais:2104445.65,frete:38775.19,comissao:54892.60},
         {faz:'Aroeiras',cat:'Garrote',n:695,w:300.81,valor:3549791.64,mes:2,nome:'Machos',animais:3390050,frete:56284.64,comissao:103457}]};
-const PADRAO={compras:'realizado',prenhez:80,aborto:10,mort:3,machos:50,
+const PADRAO={compras:'realizado',prenhez:80,aborto:10,mort:3,mortAd:1,machos:50,
   custeio1:600000,custeio2:720000,arroba:370,
   vMachoMang27:100,vFemeaMang27:0,vMachoAro27:0,vFemeaAro27:100,pMacho:3750,pFemea:3300,
   vVazias:100,pVazia:4900,vDescarte:100,pDescarte:5280,
@@ -288,6 +288,8 @@ function simular(P){
   const vender=(m,faz,cat,n,preco,rotulo,tag)=>{const ps=tirar(faz,cat,n,tag);const k=ps.reduce((s,p)=>s+p.n,0);if(k>0){log(cat,'venda',k,-1);vendas.push({m,faz,rotulo,n:k,preco,valor:k*preco,kg:ps.reduce((s,p)=>s+p.n*p.w,0)/k});caixa[m].venda+=k*preco}return k};
   const morrer=(faz,cat,n,tag)=>{const k=tirar(faz,cat,n,tag).reduce((s,p)=>s+p.n,0);log(cat,'morte',k,-1);return k};
   const pct=(n,p)=>R(n*p/100);
+  const ADULTOS=['Matrizes','Novilha','Fêmea Engorda','Fêmea D','Macho D','Garrote','Boi','Touros'];
+  const mortAdultos=()=>FAZ.forEach(f=>ADULTOS.forEach(c=>morrer(f,c,pct(qtd(f,c),P.mortAd))));
   INV.forEach(([f,c,n,w])=>add(f,c,n,w,'inv'));
   const compras=COMPRAS[P.compras];
   const nComp={Mangabinha:0,Aroeiras:0}; compras.forEach(c=>{if(c.cat==='Novilha')nComp[c.faz]+=c.n});
@@ -310,7 +312,7 @@ function simular(P){
       c.vNov27=R((qtd(f,'Novilha')-qtd(f,'Novilha','compra'))*(1-pr));
       c.descarte27=c.perdas26+c.vazias27-c.vNov27; mover(f,'Matrizes','Fêmea Engorda',c.descarte27,null,'d27')});
     if(m===9){ // jun/27: mortes de adultos, desmama e evolução de categorias
-      morrer('Aroeiras','Matrizes',15);morrer('Mangabinha','Matrizes',15);morrer('Aroeiras','Garrote',3);
+      mortAdultos();
       FAZ.forEach(f=>{const c=ciclo[f];
         if(nComp[f]){const v=pct(c.vaziasComp,P.vVazias);vender(m,f,'Novilha',v,P.pVazia,'Novilhas compradas vazias','compra')}
         vender(m,f,'Novilha',pct(c.vNov27,P.vVazias),P.pVazia,'Novilhas vazias (da fazenda)');
@@ -335,7 +337,7 @@ function simular(P){
       c.vNov28=R(qtd(f,'Novilha')*(1-pr)); c.descarte28=c.perdas27+c.vazias28-c.vNov28; mover(f,'Matrizes','Fêmea Engorda',c.descarte28,null,'d28')});
       vender(m,'Aroeiras','Touros',P.touros,P.pTouro,'Touros PO')}
     if(m===19)vender(m,'Aroeiras','Garrote',pct(garroteComprado,P.vGarrote),P.pGarrote,'Garrotes (lote comprado)','compra');
-    if(m===21){morrer('Aroeiras','Matrizes',15);morrer('Mangabinha','Matrizes',27);morrer('Aroeiras','Garrote',5);
+    if(m===21){mortAdultos();
       mover('Aroeiras','Garrote','Boi',qtd('Aroeiras','Garrote','inv'),'inv');
       FAZ.forEach(f=>{mover(f,'Macho D','Garrote',qtd(f,'Macho D'));
         vender(m,f,'Novilha',pct(ciclo[f].vNov28,P.vVazias),P.pVazia,'Novilhas vazias (da fazenda)');mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
@@ -371,7 +373,7 @@ const LEAD={menor:'Plano desenhado: vende os machos desmamados da Mangabinha e a
  maior:'Segura esses desmamados na fazenda (recria e engorda) e vende boi gordo.'};
 const DEF={menor:{...PADRAO},maior:{...PADRAO,vMachoMang27:0,vFemeaAro27:0}};
 const GRUPOS=[
- ['Reprodução',[['prenhez','Prenhez (%)',1,100],['aborto','Aborto / perda de gestação (%)',1,100],['mort','Mortalidade de bezerros (%)',1,100],['machos','Machos nos nascimentos (%)',1,100]],'desmama'],
+ ['Reprodução',[['prenhez','Prenhez (%)',1,100],['aborto','Aborto / perda de gestação (%)',1,100],['mort','Mortalidade de bezerros (%)',1,100],['mortAd','Mortalidade de adultos e desmamados (% ao ano, jun)',.5,100],['machos','Machos nos nascimentos (%)',1,100]],'desmama'],
  ['Custeio (R$/mês)',[['custeio1','set/26 a jun/27',10000],['custeio2','jul/27 a jun/28',10000]]],
  ['Desmama jun/27 (% vendido)',[['vMachoMang27','Machos · Mangabinha',5,100],['vMachoAro27','Machos · Aroeiras',5,100],['vFemeaMang27','Bezerras · Mangabinha',5,100],['vFemeaAro27','Bezerras · Aroeiras',5,100]]],
  ['Desmama jun/28 (% vendido)',[['vMacho28','Machos · as duas fazendas',5,100],['vFemea28','Bezerras · as duas fazendas',5,100]]],
@@ -381,7 +383,7 @@ const ids=GRUPOS.flatMap(g=>g[1].map(x=>x[0]));
 CEN.forEach(c=>{$('f-'+c).innerHTML=`<div class="phead"><small>${ROT[c]}</small><h3>${NOME[c]}</h3><p>${LEAD[c]}</p></div><div class="grupos">`+
  GRUPOS.map(([lg,fs,extra])=>`<fieldset><legend>${lg}</legend>`+fs.map(([k,l,st,mx])=>`<label for="${c}_${k}">${l}<input type="number" id="${c}_${k}" data-k="${k}" step="${st}" min="0"${mx?` max="${mx}"`:''}></label>`).join('')+(extra?`<p class="hint" id="${c}_${extra}"></p>`:'')+'</fieldset>').join('')+
  `</div><button type="button" class="reset" data-c="${c}">Restaurar valores da ${ROT[c]}</button>`});
-const KEY='nsa-sim-9';
+const KEY='nsa-sim-10';
 let state;
 const lerForm=c=>{const P={compras:'realizado'};ids.forEach(k=>{const v=parseFloat($(c+'_'+k).value);P[k]=isFinite(v)?v:DEF[c][k]});return P};
 const porForm=(c,P)=>ids.forEach(k=>$(c+'_'+k).value=P[k]);
@@ -572,7 +574,7 @@ function lotacao(){const svg=$('gLot'),W=svg.clientWidth||700,H=+svg.getAttribut
   .map(([k,v,sub,ng])=>`<div><small>${k}</small><b class="${ng?'neg':''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const src=d&&d.cen&&d.v===9?d:(ls.v===9?ls:{});state={v:9,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
+ const src=d&&d.cen&&d.v===10?d:(ls.v===10?ls:{});state={v:10,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
  CEN.forEach(c=>porForm(c,state.cen[c]));render()}
 window.claude?.hot?.snapshot?.(()=>state);
 CEN.forEach(c=>$('f-'+c).addEventListener('input',render));

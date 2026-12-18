@@ -131,6 +131,10 @@ input.dif{border-color:var(--acc);background:light-dark(#fff3ec,#2a1a12);font-we
 .reset{margin-top:8px}
 tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 #evolucao .duo h3{margin:6px 0}
+.opsel{display:inline-grid;grid-template-columns:1fr 1fr;border:1px solid var(--g);border-radius:10px;overflow:hidden;margin:4px 0 10px}
+.opsel button{border:0;border-radius:0;min-height:44px;padding:0 18px;background:var(--bg);color:var(--g)}
+.opsel button[aria-pressed=true]{background:var(--g);color:#fff}
+@media(max-width:600px){.opsel{display:grid;grid-template-columns:1fr}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -153,12 +157,13 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 
 <section class="band alt" id="evolucao"><div class="wrap">
  <h2>Evolução do rebanho</h2>
- <p class="lead">Cabeças por categoria, mês a mês, nas duas opções. Passe o mouse numa barra para ver os números do mês.</p>
- <div class="key" id="kReb"></div>
- <div class="duo">
-  <div><h3>Opção 1 · Venda na desmama</h3><svg class="chart" id="gReb1" height="340" role="img" aria-label="Rebanho por categoria, Opção 1"></svg></div>
-  <div><h3>Opção 2 · Ciclo completo</h3><svg class="chart" id="gReb2" height="340" role="img" aria-label="Rebanho por categoria, Opção 2"></svg></div>
+ <p class="lead">Cabeças por categoria, mês a mês. Escolha a opção e passe o mouse numa barra para ver os números do mês.</p>
+ <div class="opsel" role="group" aria-label="Opção do gráfico">
+  <button type="button" data-op="menor" aria-pressed="true">Opção 1 · Venda na desmama</button>
+  <button type="button" data-op="maior" aria-pressed="false">Opção 2 · Ciclo completo</button>
  </div>
+ <div class="key" id="kReb"></div>
+ <svg class="chart" id="gReb" height="400" role="img" aria-label="Rebanho por categoria, mês a mês"></svg>
  <div id="rebDet" class="det" aria-live="polite"></div>
  <h3>Calendário do rebanho (o que o modelo considera)</h3>
  <div class="scroll"><table class="stack" id="tCal"></table></div>
@@ -455,7 +460,7 @@ function render(){
 
 // ---- evolução do rebanho ----
 const GRP=[['Matrizes',['Matrizes'],'#1d4d38'],['Novilhas',['Novilha'],'#5f9a72'],['Bezerros mamando',['Bezerro M','Bezerra F'],'#a9d3b4'],['Desmamados',['Macho D','Fêmea D'],'#d39a2c'],['Garrotes e bois',['Garrote','Boi'],'#8a5a3b'],['Vacas de descarte',['Fêmea Engorda'],'#c8796b'],['Touros',['Touros'],'#5a6b63']];
-let rebSel=null;
+let rebSel=null,rebOp='menor';
 const grpMes=(r,i)=>{const o=somaFaz(r.estado[i]);return GRP.map(([n,cs])=>cs.reduce((a,c)=>a+o[c].n,0))};
 function rebChart(svg,r,ymax){const W=svg.clientWidth||600,H=+svg.getAttribute('height'),pd={l:52,r:12,t:22,b:28},n=MESES.length,bw=(W-pd.l-pd.r)/n;
  const y=escala(0,ymax,5),Y=v=>pd.t+(H-pd.t-pd.b)*(1-(v-y.lo)/(y.hi-y.lo));let s=eixos(W,H,pd,y);
@@ -465,11 +470,11 @@ function rebChart(svg,r,ymax){const W=svg.clientWidth||600,H=+svg.getAttribute('
   if(i%3===0||i===n-1)s+=`<text x="${x+w/2}" y="${Y(a)-5}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${num(a)}</text>`;
   s+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}: ${num(a)} cab.</title></rect>`}
  svg.innerHTML=s}
-function rebDet(i){const g1=grpMes(S.menor.r,i),g2=grpMes(S.maior.r,i),t=g=>g.reduce((a,b)=>a+b,0);
- $('rebDet').innerHTML=`<div><small>Mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],k)=>`<div><small>${n}</small><b>${num(g1[k])}${g1[k]!==g2[k]?' | '+num(g2[k]):''}</b></div>`).join('')+`<div><small>Total (Opção 1 | 2)</small><b>${num(t(g1))} | ${num(t(g2))}</b></div>`}
+function rebDet(i){const g=grpMes(S[rebOp].r,i),t=g.reduce((a,b)=>a+b,0);
+ $('rebDet').innerHTML=`<div><small>${ROT[rebOp]} · mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],k)=>`<div><small>${n}</small><b>${num(g[k])}</b></div>`).join('')+`<div><small>Total</small><b>${num(t)}</b></div>`}
 function rebanho(){const mx=Math.max(...CEN.flatMap(c=>MESES.map((m,i)=>grpMes(S[c].r,i).reduce((a,b)=>a+b,0))));
  $('kReb').innerHTML=GRP.map(([n,,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
- rebChart($('gReb1'),S.menor.r,mx*1.08);rebChart($('gReb2'),S.maior.r,mx*1.08);rebDet(rebSel??MESES.length-1);
+ rebChart($('gReb'),S[rebOp].r,mx*1.08);document.querySelectorAll('.opsel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
  // calendário
  const ev=[],add=(m,e,a,b)=>ev.push([m,e,a,b]);const sum=(s,f)=>FAZ.reduce((t,z)=>t+(f(s.r.ciclo[z])||0),0);
  const P1=state.cen.menor,P2=state.cen.maior,A=S.menor,B=S.maior;
@@ -502,7 +507,7 @@ CEN.forEach(c=>$('f-'+c).addEventListener('input',render));
 document.querySelectorAll('.reset').forEach(b=>b.addEventListener('click',()=>{porForm(b.dataset.c,DEF[b.dataset.c]);render()}));
 const escolher=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(e.type==='click'||mesSel!==m){mesSel=m;fluxo($('gCaixa'));detalhe(m)}};
 $('gCaixa').addEventListener('click',escolher);
-const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};['gReb1','gReb2'].forEach(g=>{$(g).addEventListener('click',escReb);$(g).addEventListener('pointerover',escReb)});$('gCaixa').addEventListener('pointerover',escolher);
+const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};$('gReb').addEventListener('click',escReb);$('gReb').addEventListener('pointerover',escReb);document.querySelectorAll('.opsel button').forEach(x=>x.addEventListener('click',()=>{rebOp=x.dataset.op;rebanho()}));$('gCaixa').addEventListener('pointerover',escolher);
 const ro=new ResizeObserver(()=>{if(state)render()});ro.observe($('gCaixa'));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

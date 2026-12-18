@@ -122,8 +122,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}summar
 <header class="band">
  <div class="wrap">
   <h1>Rebanho e caixa · Grupo NSA</h1>
-  <p>Fazendas Mangabinha e Aroeiras, set/26 a jun/28. Base realizada: aporte de R$ 20 mi e compra de 3.598 animais por R$ 16,06 mi (nov/26). Escolha um cenário e ajuste as premissas.</p>
-  <div id="achado">Calculando…</div>
+  <p>Fazendas Mangabinha e Aroeiras · set/26 a jun/28</p>
   <div class="tabs" role="tablist" aria-label="Cenários">
    <button class="tab" role="tab" id="tab-menor" data-c="menor" aria-selected="true"></button>
    <button class="tab" role="tab" id="tab-maior" data-c="maior" aria-selected="false"></button>
@@ -394,8 +393,8 @@ function render(){
  const S={maior:resumo(state.cen.maior),menor:resumo(state.cen.menor)};const a=S[state.sel],o=S[state.sel==='maior'?'menor':'maior'];
  atual=a;outro=o;const nomeO=NOME[state.sel==='maior'?'menor':'maior'];
  ['menor','maior'].forEach(c=>{const s=S[c],t=$('tab-'+c);t.setAttribute('aria-selected',c===state.sel);
-  t.innerHTML=`<small>Cenário</small><strong>${NOME[c]}</strong><div class="vs"><div>Caixa jun/28<b class="${s.caixa<0?'neg':''}">${mi(s.caixa)}</b></div><div>Estoque jun/28<b>${mi(s.est)}</b></div><div>Rebanho jun/28<b>${num(s.reb)}</b></div></div>`});
- $('achado').innerHTML=`Em jun/28 · Venda na desmama (plano desenhado): <b>${mi(S.menor.caixa)}</b> em caixa e <b>${mi(S.menor.est)}</b> em animais. Ciclo completo: <b>${mi(S.maior.caixa)}</b> em caixa e <b>${mi(S.maior.est)}</b> em animais.`;
+  const [nc,nn]=NOME[c].split(' · ');t.innerHTML=`<small>${nc}</small><strong>${nn}</strong><div class="vs"><div>Caixa jun/28<b class="${s.caixa<0?'neg':''}">${mi(s.caixa)}</b></div><div>Estoque jun/28<b>${mi(s.est)}</b></div><div>Rebanho jun/28<b>${num(s.reb)}</b></div></div>`});
+ if($('achado'))$('achado').innerHTML=`Em jun/28 · Venda na desmama (plano desenhado): <b>${mi(S.menor.caixa)}</b> em caixa e <b>${mi(S.menor.est)}</b> em animais. Ciclo completo: <b>${mi(S.maior.caixa)}</b> em caixa e <b>${mi(S.maior.est)}</b> em animais.`;
  $('cenTit').textContent=NOME[state.sel];$('cenLead').textContent=LEAD[state.sel];
  const P=a.P;$('desmama').textContent=`Desmama resultante: ${n2.format(P.prenhez*(1-P.aborto/100)*(1-P.mort/100))}% · descarte de vacas: ${n2.format(100-P.prenhez*(1-P.aborto/100)*(1-P.mort/100))}%`;
  const kp=[['Caixa em jun/28',mi(a.caixa),nomeO+': '+mi(o.caixa),a.caixa<0],['Menor saldo',mi(a.min.v),MESES[a.min.m],a.min.v<0],['Estoque em jun/28',mi(a.est),num(a.arr)+' @ · '+num(a.reb)+' cab.'],['Vendas no período',mi(a.vend),num(a.cab)+' cab.']];

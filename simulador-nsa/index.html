@@ -307,11 +307,13 @@ function simular(P){
       c.perdas26=c.mortM26+c.mortF26; c.expostas27=E-c.perdas26; c.vazias27=R(c.expostas27*(1-pr));
       const pren=c.expostas27-c.vazias27; c.nascV27=R(pren*(1-ab)); c.abV27=pren-c.nascV27;
       const nc=nComp[f]; c.vaziasComp=R(nc*(1-pr)); const pc=nc-c.vaziasComp; c.nascC27=R(pc*(1-ab)); c.abC27=pc-c.nascC27;
-      c.descarte27=c.perdas26+c.vazias27; mover(f,'Matrizes','Fêmea Engorda',c.descarte27,null,'d27')});
+      c.vNov27=R((qtd(f,'Novilha')-qtd(f,'Novilha','compra'))*(1-pr));
+      c.descarte27=c.perdas26+c.vazias27-c.vNov27; mover(f,'Matrizes','Fêmea Engorda',c.descarte27,null,'d27')});
     if(m===9){ // jun/27: mortes de adultos, desmama e evolução de categorias
       morrer('Aroeiras','Matrizes',15);morrer('Mangabinha','Matrizes',15);morrer('Aroeiras','Garrote',3);
       FAZ.forEach(f=>{const c=ciclo[f];
         if(nComp[f]){const v=pct(c.vaziasComp,P.vVazias);vender(m,f,'Novilha',v,P.pVazia,'Novilhas compradas vazias','compra')}
+        vender(m,f,'Novilha',pct(c.vNov27,P.vVazias),P.pVazia,'Novilhas vazias (da fazenda)');
         mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
         mover(f,'Fêmea D','Novilha',qtd(f,'Fêmea D'),null,'nov27');
         if(f==='Aroeiras')mover(f,'Macho D','Garrote',qtd(f,'Macho D'),null,'inv');
@@ -330,12 +332,13 @@ function simular(P){
     if(m===19){FAZ.forEach(f=>{const c=ciclo[f];
       const E=qtd(f,'Matrizes')+qtd(f,'Novilha');
       c.perdas27=c.abV27+(c.abC27||0)+c.mortM27+c.mortF27; c.expostas28=E-c.perdas27; c.vazias28=R(c.expostas28*(1-pr));
-      c.descarte28=c.perdas27+c.vazias28; mover(f,'Matrizes','Fêmea Engorda',c.descarte28,null,'d28')});
+      c.vNov28=R(qtd(f,'Novilha')*(1-pr)); c.descarte28=c.perdas27+c.vazias28-c.vNov28; mover(f,'Matrizes','Fêmea Engorda',c.descarte28,null,'d28')});
       vender(m,'Aroeiras','Touros',P.touros,P.pTouro,'Touros PO')}
     if(m===19)vender(m,'Aroeiras','Garrote',pct(garroteComprado,P.vGarrote),P.pGarrote,'Garrotes (lote comprado)','compra');
     if(m===21){morrer('Aroeiras','Matrizes',15);morrer('Mangabinha','Matrizes',27);morrer('Aroeiras','Garrote',5);
       mover('Aroeiras','Garrote','Boi',qtd('Aroeiras','Garrote','inv'),'inv');
-      FAZ.forEach(f=>{mover(f,'Macho D','Garrote',qtd(f,'Macho D'));mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
+      FAZ.forEach(f=>{mover(f,'Macho D','Garrote',qtd(f,'Macho D'));
+        vender(m,f,'Novilha',pct(ciclo[f].vNov28,P.vVazias),P.pVazia,'Novilhas vazias (da fazenda)');mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
         mover(f,'Fêmea D','Novilha',qtd(f,'Fêmea D'));
         vender(m,f,'Bezerro M',pct(qtd(f,'Bezerro M'),P.vMacho28),P.pMacho,'Machos desmamados');
         mover(f,'Bezerro M','Macho D',qtd(f,'Bezerro M'));
@@ -372,7 +375,7 @@ const GRUPOS=[
  ['Custeio (R$/mês)',[['custeio1','set/26 a jun/27',10000],['custeio2','jul/27 a jun/28',10000]]],
  ['Desmama jun/27 (% vendido)',[['vMachoMang27','Machos · Mangabinha',5,100],['vMachoAro27','Machos · Aroeiras',5,100],['vFemeaMang27','Bezerras · Mangabinha',5,100],['vFemeaAro27','Bezerras · Aroeiras',5,100]]],
  ['Desmama jun/28 (% vendido)',[['vMacho28','Machos · as duas fazendas',5,100],['vFemea28','Bezerras · as duas fazendas',5,100]]],
- ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas compradas vazias jun/27',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados abr/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]],
+ ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas vazias (jun)',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados abr/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]],
  ['Preços (R$)',[['pMacho','Macho desmamado (cab.)',50],['pFemea','Bezerra desmamada (cab.)',50],['pVazia','Novilha vazia (cab.)',50],['pDescarte','Vaca de descarte (cab.)',50],['pGarrote','Garrote (cab.)',50],['pTouro','Touro (cab.)',100],['arroba','Valor da @ no estoque',5]]]];
 const ids=GRUPOS.flatMap(g=>g[1].map(x=>x[0]));
 CEN.forEach(c=>{$('f-'+c).innerHTML=`<div class="phead"><small>${ROT[c]}</small><h3>${NOME[c]}</h3><p>${LEAD[c]}</p></div><div class="grupos">`+
@@ -448,7 +451,7 @@ function render(){
  blocoEstoque(somaFaz(S.menor.r.estado.at(-1)),state.cen.menor.arroba,'fim1Fig','tFim1');
  blocoEstoque(somaFaz(S.maior.r.estado.at(-1)),state.cen.maior.arroba,'fim2Fig','tFim2');
  // movimentação
- const CATV={'Machos desmamados':'Macho D','Bezerras desmamadas':'Fêmea D','Novilhas compradas vazias':'Novilha','Vacas de descarte':'Fêmea Engorda','Vacas de descarte (inventário)':'Fêmea Engorda','Touros PO':'Touros','Garrotes (lote comprado)':'Garrote'};
+ const CATV={'Machos desmamados':'Macho D','Bezerras desmamadas':'Fêmea D','Novilhas compradas vazias':'Novilha','Novilhas vazias (da fazenda)':'Novilha','Vacas de descarte':'Fêmea Engorda','Vacas de descarte (inventário)':'Fêmea Engorda','Touros PO':'Touros','Garrotes (lote comprado)':'Garrote'};
  const NOMEMOV={'Matrizes':'Matrizes','Novilha':'Novilhas','Fêmea D':'Bezerras / fêmeas desmamadas','Bezerra F':'Bezerras (0–8 m)','Fêmea Engorda':'Vacas de descarte','Bezerro M':'Bezerros (0–8 m)','Macho D':'Machos desmamados','Garrote':'Garrotes','Boi':'Bois','Touros':'Touros'};
  const comp={};COMPRAS.realizado.forEach(c=>comp[c.cat]=(comp[c.cat]||0)+c.n);
  const mov=s=>{const v={},m={};s.r.vendas.forEach(x=>{const c=CATV[x.rotulo];v[c]=(v[c]||0)+x.n;(m[c]=m[c]||new Set).add(MESES[x.m])});return{v,m,fim:somaFaz(s.r.estado.at(-1))}};

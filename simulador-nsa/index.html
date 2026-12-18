@@ -163,7 +163,7 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 <section class="band alt" id="evolucao"><div class="wrap">
  <h2>Evolução do rebanho</h2>
  <p class="lead">Cabeças por categoria, mês a mês. Escolha a opção e passe o mouse numa barra para ver os números do mês.</p>
- <div class="opsel" role="group" aria-label="Opção do gráfico">
+ <div class="opsel" id="opSel" role="group" aria-label="Opção do gráfico">
   <button type="button" data-op="menor" aria-pressed="true">Opção 1 · Venda na desmama</button>
   <button type="button" data-op="maior" aria-pressed="false">Opção 2 · Ciclo completo</button>
  </div>
@@ -487,7 +487,7 @@ function rebDet(i){const g=grpMes(S[rebOp].r,i),t=g.reduce((a,b)=>a+b,0);
  $('rebDet').innerHTML=`<div><small>${ROT[rebOp]} · mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],k)=>`<div><small>${n}</small><b>${num(g[k])}</b></div>`).join('')+`<div><small>Total</small><b>${num(t)}</b></div>`}
 function rebanho(){const mx=Math.max(...CEN.flatMap(c=>MESES.map((m,i)=>grpMes(S[c].r,i).reduce((a,b)=>a+b,0))));
  $('kReb').innerHTML=GRP.map(([n,,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
- rebChart($('gReb'),S[rebOp].r,mx*1.08);document.querySelectorAll('#evolucao .opsel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
+ rebChart($('gReb'),S[rebOp].r,mx*1.08);document.querySelectorAll('#opSel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
  // calendário
  const ev=[],add=(m,e,a,b)=>ev.push([m,e,a,b]);const sum=(s,f)=>FAZ.reduce((t,z)=>t+(f(s.r.ciclo[z])||0),0);
  const P1=state.cen.menor,P2=state.cen.maior,A=S.menor,B=S.maior;
@@ -538,7 +538,7 @@ document.querySelectorAll('.reset').forEach(b=>b.addEventListener('click',()=>{p
 const escolher=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(e.type==='click'||mesSel!==m){mesSel=m;fluxo($('gCaixa'));detalhe(m)}};
 $('gCaixa').addEventListener('click',escolher);
 const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};$('gReb').addEventListener('click',escReb);
-const escLot=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(lotSel!==m){lotSel=m;lotacao()}};$('gLot').addEventListener('click',escLot);$('gLot').addEventListener('pointerover',escLot);document.querySelectorAll('#lotFaz button').forEach(x=>x.addEventListener('click',()=>{lotFaz=x.dataset.faz;lotacao()}));$('gReb').addEventListener('pointerover',escReb);document.querySelectorAll('#evolucao .opsel button').forEach(x=>x.addEventListener('click',()=>{rebOp=x.dataset.op;rebanho();lotacao()}));$('gCaixa').addEventListener('pointerover',escolher);
+const escLot=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(lotSel!==m){lotSel=m;lotacao()}};$('gLot').addEventListener('click',escLot);$('gLot').addEventListener('pointerover',escLot);document.querySelectorAll('#lotFaz button').forEach(x=>x.addEventListener('click',()=>{lotFaz=x.dataset.faz;lotacao()}));$('gReb').addEventListener('pointerover',escReb);document.querySelectorAll('#opSel button').forEach(x=>x.addEventListener('click',()=>{rebOp=x.dataset.op;rebanho();lotacao()}));$('gCaixa').addEventListener('pointerover',escolher);
 const ro=new ResizeObserver(()=>{if(state)render()});ro.observe($('gCaixa'));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

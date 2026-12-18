@@ -496,7 +496,7 @@ const MK={nascimento:['N','#5f9a72','Nascimento'],compra:['C','#4a6fa5','Compra'
 const movMes=(r,i)=>r.movs.filter(x=>x.m===i&&rebCats[G_OF[x.cat]]&&!(x.tipo==='mudança'&&rebCats[G_OF[x.outra]]));
 
 const pesoMed=(r,i)=>{const g=grpMes(r,i),k=grpKg(r,i);let n=0,kg=0;g.forEach((v,j)=>{if(rebCats[j]){n+=v;kg+=k[j]}});return n?kg/n/30:null};
-function rebChart(svg,r,ymax,wmax){const W=svg.clientWidth||600,H=+svg.getAttribute('height'),pd={l:52,r:50,t:48,b:28},n=MESES.length,bw=(W-pd.l-pd.r)/n;
+function rebChart(svg,r,ymax,wmax){const W=svg.clientWidth||600,H=+svg.getAttribute('height'),pd={l:52,r:50,t:22,b:46},n=MESES.length,bw=(W-pd.l-pd.r)/n;
  const y=escala(0,ymax,5),Y=v=>pd.t+(H-pd.t-pd.b)*(1-(v-y.lo)/(y.hi-y.lo));let s=eixos(W,H,pd,y);
  const yw=escala(0,wmax,5),YW=v=>pd.t+(H-pd.t-pd.b)*(1-(v-yw.lo)/(yw.hi-yw.lo));
  for(let v=yw.lo;v<=yw.hi+1e-9;v+=yw.st)s+=`<text x="${W-pd.r+8}" y="${YW(v)+4}">${nf.format(v)} @</text>`;
@@ -507,13 +507,14 @@ function rebChart(svg,r,ymax,wmax){const W=svg.clientWidth||600,H=+svg.getAttrib
   if(a&&(i%3===0||i===n-1))s+=`<text x="${x+w/2}" y="${Y(a)-5}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${num(a)}</text>`;
   const pm=pesoMed(r,i);if(pm!=null)pts.push([pd.l+bw*(i+.5),YW(pm)]);
   hits+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}: ${num(a)} cab.${pm!=null?' · '+n2.format(pm)+' @/cab.':''}</title></rect>`}
- for(let i=0;i<n;i++){const tp=[...new Set(movMes(r,i).map(x=>x.tipo))].filter(t=>MK[t]);const cx=pd.l+bw*(i+.5),sz=Math.min(8,bw/4);
-  tp.forEach((t,k)=>{const yy=14+k*(sz*2+2);s+=`<circle cx="${cx}" cy="${yy}" r="${sz}" fill="${MK[t][1]}"/><text x="${cx}" y="${yy+3.5}" text-anchor="middle" style="fill:#fff;font-size:${sz*1.25}px;font-weight:700">${MK[t][0]}</text>`})}
+ for(let i=0;i<n;i++){const tp=[...new Set(movMes(r,i).map(x=>x.tipo))].filter(t=>MK[t]);if(!tp.length)continue;
+  const k=tp.length,gap=1.5,rr=Math.min(6,(bw*.9-gap*(k-1))/(2*k)),cy=H-pd.b+10,x0=pd.l+bw*(i+.5)-(k*2*rr+gap*(k-1))/2+rr;
+  tp.forEach((t,j)=>{const cx=x0+j*(2*rr+gap);s+=`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${MK[t][1]}"/>`+(rr>=3.5?`<text x="${cx}" y="${cy+rr*.42}" text-anchor="middle" style="fill:#fff;font-size:${rr*1.25}px;font-weight:700">${MK[t][0]}</text>`:'')})}
  if(pts.length)s+=(`<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="var(--ink)"/>`).join(''));s+=hits;
  svg.innerHTML=s}
 function movHtml(r,i){const ms=movMes(r,i);if(!ms.length)return'<p class="hint">Sem movimentação nas categorias marcadas neste mês (só ganho de peso).</p>';
  const ag={};ms.forEach(x=>{const k=x.dir+'|'+x.tipo+'|'+(x.tipo==='mudança'?GRP[G_OF[x.outra]][0]:'')+'|'+GRP[G_OF[x.cat]][0];ag[k]=(ag[k]||0)+x.n});
- const lin=Object.entries(ag).sort((a,b)=>b[0].localeCompare(a[0])).map(([k,n])=>{const[d,t,o,g]=k.split('|');const txt=t==='mudança'?(+d>0?`${g}: vieram de ${o}`:`${g}: passaram para ${o}`):`${g}: ${MK[t][2].toLowerCase()}${t==='venda'&&g==='Bezerros mamando'?' (na desmama)':''}`;
+ const lin=Object.entries(ag).sort((a,b)=>b[0].localeCompare(a[0])).map(([k,n])=>{const[d,t,o,g]=k.split('|');  const txt=t==='mudança'?(+d>0?`${g}: vieram de ${o}`:`${g}: passaram para ${o}`):`${g}: ${MK[t][2].toLowerCase()}${t==='venda'&&g==='Bezerros mamando'?' (na desmama)':''}`;
   return`<li><span class="mk" style="background:${MK[t][1]}">${MK[t][0]}</span>${esc(txt)}<b class="${+d<0?'neg':''}">${+d>0?'+':'−'}${num(n)}</b></li>`}).join('');
  return`<ul class="movl">${lin}</ul>`}
 function rebDet(i){const r=S[rebOp].r,g=grpMes(r,i),k=grpKg(r,i),pm=pesoMed(r,i);let t=0;g.forEach((v,j)=>{if(rebCats[j])t+=v});

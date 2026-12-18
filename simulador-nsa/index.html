@@ -152,10 +152,22 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 .rebmov h4{margin:0 0 6px;font-size:15px}.rebmov h4 small{font-weight:400;color:var(--mut)}
 .movl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px}
 .movl li{display:flex;align-items:center;font-size:14px;padding:3px 0}.movl li b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}.movl li b.neg{color:var(--acc)}
+button.lnk{background:none;border:0;min-height:0;padding:0;color:var(--g);text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
+dialog#dPreco{max-width:min(980px,94vw);width:100%;border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--bg);color:var(--ink)}
+dialog#dPreco::backdrop{background:rgb(0 0 0/.45)}
+#dPreco .dh{display:flex;justify-content:space-between;align-items:center;gap:12px}#dPreco h2{margin:0}
+#tPreco input{width:96px;text-align:right}#tPreco td{vertical-align:top;padding-top:10px;padding-bottom:10px}#tPreco small{line-height:1.35;display:inline-block}#tPreco td small{color:var(--mut)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<dialog id="dPreco" aria-labelledby="dPrecoT">
+ <div class="dh"><h2 id="dPrecoT">Tabela de preços</h2><button type="button" class="lnk" data-fecha aria-label="Fechar">Fechar ✕</button></div>
+ <p class="lead">Um preço por categoria, o mesmo para as duas opções. Vale para a venda e para o estoque: R$/@ × peso simulado do animal no mês (@ = 30 kg vivos). Touro em R$ por cabeça.</p>
+ <div class="scroll"><table class="stack" id="tPreco"></table></div>
+ <p class="note">Fonte: Scot Consultoria, cotações de 17/12/2026 · reposição Nelore em Mato Grosso do Sul; boi e vaca gorda em Campo Grande, à vista, preço bruto. Para cada categoria do simulador foi usada a faixa de peso da Scot mais próxima do peso simulado.</p>
+ <button type="button" id="prReset">Restaurar preços da Scot</button>
+</dialog>
 <header class="band">
  <div class="wrap">
   <h1>Rebanho e caixa · Grupo NSA</h1>
@@ -165,7 +177,7 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 
 <section class="band" id="premissas"><div class="wrap">
  <h2>Premissas</h2>
- <p class="lead">Ajuste as variáveis de cada opção. Os campos com valor diferente da outra opção ficam destacados.</p>
+ <p class="lead">Ajuste as variáveis de cada opção. Os campos com valor diferente da outra opção ficam destacados. Os preços valem para as duas opções: <button type="button" class="lnk" data-preco>tabela de preços</button>.</p>
  <div class="duo">
   <form class="painel" id="f-menor" autocomplete="off" data-c="menor"></form>
   <form class="painel p2" id="f-maior" autocomplete="off" data-c="maior"></form>
@@ -267,9 +279,12 @@ const COMPRAS={
         {faz:'Aroeiras',cat:'Garrote',n:695,w:300.81,valor:3549791.64,mes:2,nome:'Machos',animais:3390050,frete:56284.64,comissao:103457}]};
 const PADRAO={compras:'realizado',prenhez:80,aborto:10,mort:3,mortAd:1,machos:50,
   custeio1:600000,custeio2:720000,arroba:370,
-  vMachoMang27:100,vFemeaMang27:0,vMachoAro27:0,vFemeaAro27:100,pMacho:3750,pFemea:3300,
-  vVazias:100,pVazia:4900,vDescarte:100,pDescarte:5280,
-  touros:60,pTouro:12500,vGarrote:100,pGarrote:7800,vMacho28:0,vFemea28:0};
+  vMachoMang27:100,vFemeaMang27:0,vMachoAro27:0,vFemeaAro27:100,
+  vVazias:100,vDescarte:100,touros:60,vGarrote:100,vMacho28:0,vFemea28:0};
+// Tabela de preços (R$/@, @ = 30 kg vivos; touro em R$/cab.) · Scot Consultoria, MS / Campo Grande, 17/12/2026
+const PRECOS={macho:555.6,femea:482.1,novilha:456.6,matriz:396.3,garrote:471.9,vazia:364.5,descarte:364.5,boi:384,touro:12500};
+const CAT_PRECO={'Bezerro M':'macho','Macho D':'macho','Bezerra F':'femea','Fêmea D':'femea','Novilha':'novilha','Matrizes':'matriz','Fêmea Engorda':'descarte','Garrote':'garrote','Boi':'boi','Touros':'touro'};
+const valorCat=(cat,n,kg,pr)=>{const k=CAT_PRECO[cat];return k==='touro'?n*pr.touro:kg/30*pr[k]};
 const R=x=>Math.floor(x+0.5);
 
 function simular(P){
@@ -285,7 +300,8 @@ function simular(P){
     ls.forEach((l,i)=>{const k=i===ls.length-1?rest:Math.min(rest,Math.round(n*l.n/tot)); if(k>0){l.n-=k;rest-=k;out.push({n:k,w:l.w,tag:l.tag})}});
     lotes=lotes.filter(l=>l.n>0); return out};
   const mover=(faz,de,para,n,tag,novaTag)=>{const ps=tirar(faz,de,n,tag);emMov=true;ps.forEach(p=>add(faz,para,p.n,p.w,novaTag??p.tag));emMov=false;const k=ps.reduce((s,p)=>s+p.n,0);log(de,'mudança',k,-1,para);log(para,'mudança',k,1,de);return k};
-  const vender=(m,faz,cat,n,preco,rotulo,tag)=>{const ps=tirar(faz,cat,n,tag);const k=ps.reduce((s,p)=>s+p.n,0);if(k>0){log(cat,'venda',k,-1);vendas.push({m,faz,rotulo,n:k,preco,valor:k*preco,kg:ps.reduce((s,p)=>s+p.n*p.w,0)/k});caixa[m].venda+=k*preco}return k};
+  const PR={...PRECOS,...(P.precos||{})};
+  const vender=(m,faz,cat,n,pk,rotulo,tag)=>{const ps=tirar(faz,cat,n,tag);const k=ps.reduce((s,p)=>s+p.n,0);if(k>0){const kg=ps.reduce((s,p)=>s+p.n*p.w,0),valor=pk==='touro'?k*PR.touro:kg/30*PR[pk];log(cat,'venda',k,-1);vendas.push({m,faz,rotulo,n:k,preco:valor/k,valor,kg:kg/k});caixa[m].venda+=valor}return k};
   const morrer=(faz,cat,n,tag)=>{const k=tirar(faz,cat,n,tag).reduce((s,p)=>s+p.n,0);log(cat,'morte',k,-1);return k};
   const pct=(n,p)=>R(n*p/100);
   const ADULTOS=['Matrizes','Novilha','Fêmea Engorda','Fêmea D','Macho D','Garrote','Boi','Touros'];
@@ -314,37 +330,37 @@ function simular(P){
     if(m===9){ // jun/27: mortes de adultos, desmama e evolução de categorias
       mortAdultos();
       FAZ.forEach(f=>{const c=ciclo[f];
-        if(nComp[f]){const v=pct(c.vaziasComp,P.vVazias);vender(m,f,'Novilha',v,P.pVazia,'Novilhas compradas vazias','compra')}
-        vender(m,f,'Novilha',pct(c.vNov27,P.vVazias),P.pVazia,'Novilhas vazias (da fazenda)');
+        if(nComp[f]){const v=pct(c.vaziasComp,P.vVazias);vender(m,f,'Novilha',v,'vazia','Novilhas compradas vazias','compra')}
+        vender(m,f,'Novilha',pct(c.vNov27,P.vVazias),'vazia','Novilhas vazias (da fazenda)');
         mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
         mover(f,'Fêmea D','Novilha',qtd(f,'Fêmea D'),null,'nov27');
         if(f==='Aroeiras')mover(f,'Macho D','Garrote',qtd(f,'Macho D'),null,'inv');
         mover(f,'Bezerro M','Macho D',qtd(f,'Bezerro M'));
         const vm=f==='Mangabinha'?P.vMachoMang27:P.vMachoAro27, vf=f==='Mangabinha'?P.vFemeaMang27:P.vFemeaAro27;
-        vender(m,f,'Macho D',pct(qtd(f,'Macho D'),vm),P.pMacho,'Machos desmamados');
-        vender(m,f,'Bezerra F',pct(qtd(f,'Bezerra F'),vf),P.pFemea,'Bezerras desmamadas');
+        vender(m,f,'Macho D',pct(qtd(f,'Macho D'),vm),'macho','Machos desmamados');
+        vender(m,f,'Bezerra F',pct(qtd(f,'Bezerra F'),vf),'femea','Bezerras desmamadas');
         mover(f,'Bezerra F','Fêmea D',qtd(f,'Bezerra F'))})}
     if(m===12||m===14)FAZ.forEach(f=>{const c=ciclo[f];const mach=R(c.nascV27*pm),fem=c.nascV27-mach;
       const mA=R(mach/2),fA=R(fem/2); add(f,'Bezerro M',m===12?mA:mach-mA,35,'s27'); add(f,'Bezerra F',m===12?fA:fem-fA,30,'s27')});
     if(m===13)FAZ.forEach(f=>{const c=ciclo[f];if(c.nascC27){const mach=R(c.nascC27*pm);add(f,'Bezerro M',mach,35,'s27');add(f,'Bezerra F',c.nascC27-mach,30,'s27')}});
     if(m===12){FAZ.forEach(f=>{
-      vender(m,f,'Fêmea Engorda',pct(qtd(f,'Fêmea Engorda','d27'),P.vDescarte),P.pDescarte,'Vacas de descarte','d27')})}
+      vender(m,f,'Fêmea Engorda',pct(qtd(f,'Fêmea Engorda','d27'),P.vDescarte),'descarte','Vacas de descarte','d27')})}
     if(m===16)FAZ.forEach(f=>{const c=ciclo[f];const n=c.nascV27+(c.nascC27||0),mach=R(c.nascV27*pm)+R((c.nascC27||0)*pm);
       c.mortM27=R(mach*mo);c.mortF27=R((n-mach)*mo);morrer(f,'Bezerro M',c.mortM27,'s27');morrer(f,'Bezerra F',c.mortF27,'s27')});
     if(m===19){FAZ.forEach(f=>{const c=ciclo[f];
       const E=qtd(f,'Matrizes')+qtd(f,'Novilha');
       c.perdas27=c.abV27+(c.abC27||0)+c.mortM27+c.mortF27; c.expostas28=E-c.perdas27; c.vazias28=R(c.expostas28*(1-pr));
       c.vNov28=R(qtd(f,'Novilha')*(1-pr)); c.descarte28=c.perdas27+c.vazias28-c.vNov28; mover(f,'Matrizes','Fêmea Engorda',c.descarte28,null,'d28')});
-      vender(m,'Aroeiras','Touros',P.touros,P.pTouro,'Touros PO')}
-    if(m===19)vender(m,'Aroeiras','Garrote',pct(garroteComprado,P.vGarrote),P.pGarrote,'Garrotes (lote comprado)','compra');
+      vender(m,'Aroeiras','Touros',P.touros,'touro','Touros PO')}
+    if(m===19)vender(m,'Aroeiras','Garrote',pct(garroteComprado,P.vGarrote),'boi','Garrotes (lote comprado)','compra');
     if(m===21){mortAdultos();
       mover('Aroeiras','Garrote','Boi',qtd('Aroeiras','Garrote','inv'),'inv');
       FAZ.forEach(f=>{mover(f,'Macho D','Garrote',qtd(f,'Macho D'));
-        vender(m,f,'Novilha',pct(ciclo[f].vNov28,P.vVazias),P.pVazia,'Novilhas vazias (da fazenda)');mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
+        vender(m,f,'Novilha',pct(ciclo[f].vNov28,P.vVazias),'vazia','Novilhas vazias (da fazenda)');mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
         mover(f,'Fêmea D','Novilha',qtd(f,'Fêmea D'));
-        vender(m,f,'Bezerro M',pct(qtd(f,'Bezerro M'),P.vMacho28),P.pMacho,'Machos desmamados');
+        vender(m,f,'Bezerro M',pct(qtd(f,'Bezerro M'),P.vMacho28),'macho','Machos desmamados');
         mover(f,'Bezerro M','Macho D',qtd(f,'Bezerro M'));
-        vender(m,f,'Bezerra F',pct(qtd(f,'Bezerra F'),P.vFemea28),P.pFemea,'Bezerras desmamadas');
+        vender(m,f,'Bezerra F',pct(qtd(f,'Bezerra F'),P.vFemea28),'femea','Bezerras desmamadas');
         mover(f,'Bezerra F','Fêmea D',qtd(f,'Bezerra F'))})}
     // ganho de peso do mês
     lotes.forEach(l=>{l.w+=GMD[CURVA[l.cat]][CAL[m]]*DIAS[m]});
@@ -356,7 +372,7 @@ function simular(P){
   const fluxo=caixa.map((c,m)=>{const ini=saldo;saldo+=c.venda-c.compra-c.custeio;if(saldo<min.v)min={v:saldo,m};return{...c,ini,saldo}});
   return{estado,vendas,fluxo,ciclo,min,compras,movs};
 }
-if(typeof module!=='undefined')module.exports={simular,PADRAO,MESES,CATS,FAZ,AREA,SUPORTE,CAL,COMPRAS};
+if(typeof module!=='undefined')module.exports={simular,PRECOS,CAT_PRECO,valorCat,PADRAO,MESES,CATS,FAZ,AREA,SUPORTE,CAL,COMPRAS};
 </script><script>{
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
@@ -377,16 +393,31 @@ const GRUPOS=[
  ['Custeio (R$/mês)',[['custeio1','set/26 a jun/27',10000],['custeio2','jul/27 a jun/28',10000]]],
  ['Desmama jun/27 (% vendido)',[['vMachoMang27','Machos · Mangabinha',5,100],['vMachoAro27','Machos · Aroeiras',5,100],['vFemeaMang27','Bezerras · Mangabinha',5,100],['vFemeaAro27','Bezerras · Aroeiras',5,100]]],
  ['Desmama jun/28 (% vendido)',[['vMacho28','Machos · as duas fazendas',5,100],['vFemea28','Bezerras · as duas fazendas',5,100]]],
- ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas vazias (jun)',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados abr/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]],
- ['Preços (R$)',[['pMacho','Macho desmamado (cab.)',50],['pFemea','Bezerra desmamada (cab.)',50],['pVazia','Novilha vazia (cab.)',50],['pDescarte','Vaca de descarte (cab.)',50],['pGarrote','Garrote (cab.)',50],['pTouro','Touro (cab.)',100],['arroba','Valor da @ no estoque',5]]]];
+ ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas vazias (jun)',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados abr/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]]];
 const ids=GRUPOS.flatMap(g=>g[1].map(x=>x[0]));
 CEN.forEach(c=>{$('f-'+c).innerHTML=`<div class="phead"><small>${ROT[c]}</small><h3>${NOME[c]}</h3><p>${LEAD[c]}</p></div><div class="grupos">`+
  GRUPOS.map(([lg,fs,extra])=>`<fieldset><legend>${lg}</legend>`+fs.map(([k,l,st,mx])=>`<label for="${c}_${k}">${l}<input type="number" id="${c}_${k}" data-k="${k}" step="${st}" min="0"${mx?` max="${mx}"`:''}></label>`).join('')+(extra?`<p class="hint" id="${c}_${extra}"></p>`:'')+'</fieldset>').join('')+
  `</div><button type="button" class="reset" data-c="${c}">Restaurar valores da ${ROT[c]}</button>`});
-const KEY='nsa-sim-10';
+const KEY='nsa-sim-11';
 let state;
 const lerForm=c=>{const P={compras:'realizado'};ids.forEach(k=>{const v=parseFloat($(c+'_'+k).value);P[k]=isFinite(v)?v:DEF[c][k]});return P};
 const porForm=(c,P)=>ids.forEach(k=>$(c+'_'+k).value=P[k]);
+// ---- tabela de preços ----
+const TP=[['macho','Machos (bezerros e desmamados)','Venda na desmama e estoque','Bezerro Nelore 12 m · 240 kg · R$ 18,52/kg · R$ 4.445,52/cab.'],
+ ['femea','Fêmeas (bezerras e desmamadas)','Venda na desmama e estoque','Bezerra Nelore 12 m · 210 kg · R$ 16,07/kg · R$ 3.375,05/cab.'],
+ ['novilha','Novilhas','Estoque','Novilha Nelore 18 m · 270 kg · R$ 15,22/kg · R$ 4.108,24/cab.'],
+ ['matriz','Matrizes','Estoque','Vaca boiadeira Nelore · 330 kg · R$ 13,21/kg · R$ 4.359,65/cab.'],
+ ['garrote','Garrotes (recria)','Estoque','Boi magro Nelore · 375 kg · R$ 15,73/kg · R$ 5.900,25/cab.'],
+ ['vazia','Novilhas vazias','Venda em junho','Vaca gorda Campo Grande · à vista · R$ 364,50/@'],
+ ['descarte','Vacas de descarte','Venda em setembro e estoque','Vaca gorda Campo Grande · à vista · R$ 364,50/@'],
+ ['boi','Bois gordos','Venda dos garrotes comprados (abr/28) e estoque de bois','Boi gordo Campo Grande · à vista · R$ 384,00/@'],
+ ['touro','Touros PO','Venda abr/28 e estoque (R$/cab.)','Sem cotação Scot: valor do plano']];
+$('tPreco').innerHTML='<thead><tr><th class="l">Categoria</th><th class="l">Referência Scot (MS)</th><th>R$/@</th><th>R$/kg vivo</th></tr></thead><tbody>'+
+ TP.map(([k,n,u2,ref])=>`<tr><td class="l">${n}<br><small>${u2}</small></td><td class="l"><small>${ref.replace(/ · /g,'<br>')}</small></td><td><input type="number" id="pr_${k}" data-k="${k}" step="${k==='touro'?100:0.5}" min="0"></td><td id="kg_${k}">${k==='touro'?'–':''}</td></tr>`).join('')+'</tbody>';
+const porPreco=()=>TP.forEach(([k])=>{$('pr_'+k).value=state.precos[k];$('pr_'+k).classList.toggle('dif',state.precos[k]!==PRECOS[k]);if(k!=='touro')$('kg_'+k).textContent=n2.format(state.precos[k]/30)});
+$('tPreco').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);state.precos[k]=isFinite(v)&&v>=0?v:PRECOS[k];e.target.classList.toggle('dif',state.precos[k]!==PRECOS[k]);if(k!=='touro')$('kg_'+k).textContent=n2.format(state.precos[k]/30);render()});
+$('prReset').addEventListener('click',()=>{state.precos={...PRECOS};porPreco();render()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-preco]'))$('dPreco').showModal();if(e.target.closest('[data-fecha]'))$('dPreco').close()});
 // ---- gráfico ----
 const passo=v=>{const p=10**Math.floor(Math.log10(v)),k=v/p;return(k<=1.5?1:k<=3?2:k<=7?5:10)*p};
 function escala(lo,hi,n=5){if(hi===lo)hi=lo+1;const st=passo((hi-lo)/n);return{lo:Math.floor(lo/st)*st,hi:Math.ceil(hi/st)*st,st}}
@@ -425,14 +456,15 @@ const ORDEM=['Matrizes','Novilha','Fêmea D','Bezerra F','Fêmea Engorda','Bezer
 function estInicial(){const o={};CATS.forEach(c=>o[c]={n:0,kg:0});[['Aroeiras','Bezerra F',267,120],['Aroeiras','Bezerro M',263,125],['Aroeiras','Fêmea D',79,230],['Aroeiras','Macho D',72,250],['Aroeiras','Novilha',94,330],['Aroeiras','Matrizes',1777,420],['Aroeiras','Touros',83,600],['Aroeiras','Fêmea Engorda',14,450],['Mangabinha','Bezerra F',5,120],['Mangabinha','Bezerro M',4,125],['Mangabinha','Fêmea D',142,230],['Mangabinha','Macho D',17,250],['Mangabinha','Matrizes',576,420],['Mangabinha','Touros',49,600],['Mangabinha','Boi',1,450]].forEach(([f,c,n,w])=>{o[c].n+=n;o[c].kg+=n*w});return o}
 const somaFaz=s=>{const o={};CATS.forEach(c=>o[c]={n:s.Mangabinha[c].n+s.Aroeiras[c].n,kg:s.Mangabinha[c].kg+s.Aroeiras[c].kg});return o};
 const tot=o=>CATS.reduce((a,c)=>({n:a.n+o[c].n,kg:a.kg+o[c].kg}),{n:0,kg:0});
-function blocoEstoque(o,arroba,figId,tabId){const t=tot(o),arr=t.kg/30;
- $(figId).innerHTML=[['Rebanho',num(t.n)+' cab.'],['Peso médio',n2.format(arr/t.n)+' @'],['Estoque de @',num(arr)],['Estoque em R$',mi(arr*arroba)]].map(([k,v])=>`<div class="fig"><small>${k}</small><b style="font-size:21px">${v}</b></div>`).join('');
- $(tabId).innerHTML='<thead><tr><th>Categoria</th><th>Cab.</th><th>@/cab.</th><th>@</th></tr></thead><tbody>'+
-  ORDEM.filter(c=>o[c].n>0).map(c=>`<tr><td>${NOMES[c]}</td><td>${num(o[c].n)}</td><td>${n2.format(o[c].kg/30/o[c].n)}</td><td>${num(o[c].kg/30)}</td></tr>`).join('')+
-  `<tr class="tot"><td>Total</td><td>${num(t.n)}</td><td>${n2.format(arr/t.n)}</td><td>${num(arr)}</td></tr></tbody>`;return{n:t.n,arr,rs:arr*arroba}}
+const valEst=o=>CATS.reduce((s,c)=>s+(o[c].n?valorCat(c,o[c].n,o[c].kg,state.precos):0),0);
+function blocoEstoque(o,figId,tabId){const t=tot(o),arr=t.kg/30,vt=valEst(o);
+ $(figId).innerHTML=[['Rebanho',num(t.n)+' cab.'],['Peso médio',n2.format(arr/t.n)+' @'],['Estoque de @',num(arr)],['Estoque em R$',mi(vt)]].map(([k,v])=>`<div class="fig"><small>${k}</small><b style="font-size:21px">${v}</b></div>`).join('');
+ $(tabId).innerHTML='<thead><tr><th>Categoria</th><th>Cab.</th><th>@/cab.</th><th>@</th><th>R$ mi</th></tr></thead><tbody>'+
+  ORDEM.filter(c=>o[c].n>0).map(c=>`<tr><td>${NOMES[c]}</td><td>${num(o[c].n)}</td><td>${n2.format(o[c].kg/30/o[c].n)}</td><td>${num(o[c].kg/30)}</td><td>${n2.format(valorCat(c,o[c].n,o[c].kg,state.precos)/1e6)}</td></tr>`).join('')+
+  `<tr class="tot"><td>Total</td><td>${num(t.n)}</td><td>${n2.format(arr/t.n)}</td><td>${num(arr)}</td><td>${n2.format(vt/1e6)}</td></tr></tbody>`;return{n:t.n,arr,rs:vt}}
 // ---- resumo ----
-function resumo(P){const r=simular(P),n=MESES.length,F=r.fluxo,f=tot(somaFaz(r.estado[n-1]));
- return{r,P,caixa:F[n-1].saldo,min:r.min,reb:f.n,arr:f.kg/30,est:f.kg/30*P.arroba,vend:r.vendas.reduce((s,v)=>s+v.valor,0),cab:r.vendas.reduce((s,v)=>s+v.n,0),custeio:F.reduce((s,x)=>s+x.custeio,0)}}
+function resumo(P){const r=simular({...P,precos:state.precos}),n=MESES.length,F=r.fluxo,fo=somaFaz(r.estado[n-1]),f=tot(fo);
+ return{r,P,caixa:F[n-1].saldo,min:r.min,reb:f.n,arr:f.kg/30,est:valEst(fo),vend:r.vendas.reduce((s,v)=>s+v.valor,0),cab:r.vendas.reduce((s,v)=>s+v.n,0),custeio:F.reduce((s,x)=>s+x.custeio,0)}}
 function render(){
  CEN.forEach(c=>state.cen[c]=lerForm(c));salvar();
  S={menor:resumo(state.cen.menor),maior:resumo(state.cen.maior)};
@@ -449,9 +481,9 @@ function render(){
  $('alertas').innerHTML=al.length?al.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="ok">Caixa positivo em todos os meses e lotação dentro do suporte nas duas opções.</li>';
  fluxo($('gCaixa'));detalhe(mesSel??S.maior.min.m);rebanho();lotacao();
  // estoque
- blocoEstoque(estInicial(),state.cen.menor.arroba,'iniFig','tIni');
- blocoEstoque(somaFaz(S.menor.r.estado.at(-1)),state.cen.menor.arroba,'fim1Fig','tFim1');
- blocoEstoque(somaFaz(S.maior.r.estado.at(-1)),state.cen.maior.arroba,'fim2Fig','tFim2');
+ blocoEstoque(estInicial(),'iniFig','tIni');
+ blocoEstoque(somaFaz(S.menor.r.estado.at(-1)),'fim1Fig','tFim1');
+ blocoEstoque(somaFaz(S.maior.r.estado.at(-1)),'fim2Fig','tFim2');
  // movimentação
  const CATV={'Machos desmamados':'Macho D','Bezerras desmamadas':'Fêmea D','Novilhas compradas vazias':'Novilha','Novilhas vazias (da fazenda)':'Novilha','Vacas de descarte':'Fêmea Engorda','Vacas de descarte (inventário)':'Fêmea Engorda','Touros PO':'Touros','Garrotes (lote comprado)':'Garrote'};
  const NOMEMOV={'Matrizes':'Matrizes','Novilha':'Novilhas','Fêmea D':'Bezerras / fêmeas desmamadas','Bezerra F':'Bezerras (0–8 m)','Fêmea Engorda':'Vacas de descarte','Bezerro M':'Bezerros (0–8 m)','Macho D':'Machos desmamados','Garrote':'Garrotes','Boi':'Bois','Touros':'Touros'};
@@ -481,8 +513,7 @@ function render(){
   ['Caixa em jun/28',s=>s.caixa,mi],['Rebanho em jun/28 (cab.)',s=>s.reb,num],['Estoque em jun/28 (@)',s=>s.arr,num],['Estoque em jun/28 (R$)',s=>s.est,mi],['Caixa + estoque em jun/28',s=>s.caixa+s.est,mi]];
  $('tComp').innerHTML='<thead><tr><th>Indicador</th><th>Opção 1 · Venda na desmama</th><th>Opção 2 · Ciclo completo</th><th>Diferença (2 − 1)</th></tr></thead><tbody>'+
   linhas.map(([l,f,fm,x],k)=>{const A=f(S.menor),B=f(S.maior);return`<tr class="${k===linhas.length-1?'tot':''}"><td>${l}</td><td class="${A<0?'neg':''}">${fm(A)}${x?' ('+x(S.menor)+')':''}</td><td class="${B<0?'neg':''}">${fm(B)}${x?' ('+x(S.maior)+')':''}</td><td>${fm(B-A)}</td></tr>`}).join('')+'</tbody>';
- const P=state.cen.menor,vm=S.menor.r.vendas.find(v=>v.rotulo==='Machos desmamados');
- $('nArroba').textContent=`No estoque, a @ (30 kg vivos) vale R$ ${nf.format(P.arroba)}, ou R$ ${n2.format(P.arroba/30)} por kg vivo.`+(vm?` Na venda, o macho desmamado sai a R$ ${nf.format(vm.preco)}, cerca de R$ ${n2.format(vm.preco/vm.kg)} por kg vivo.`:'')+' Quanto maior essa diferença, mais a venda na desmama ganha na soma caixa + estoque.';
+ $('nArroba').innerHTML='Vendas e estoque usam o mesmo preço por categoria (R$/@ × peso simulado), da tabela Scot Consultoria · MS/Campo Grande, 17/12/2026. <button type="button" class="lnk" data-preco>Ver tabela de preços</button>';
  $('tVendas').innerHTML='<thead><tr><th class="l">Opção</th><th>Mês</th><th class="l">Fazenda</th><th class="l">Venda</th><th>Cab.</th><th>R$/cab.</th><th>Total</th></tr></thead><tbody>'+
   CEN.map(c=>S[c].r.vendas.map(v=>`<tr><td class="l">${ROT[c]}</td><td>${MESES[v.m]}</td><td class="l">${v.faz}</td><td class="l">${esc(v.rotulo)}</td><td>${num(v.n)}</td><td>${rs(v.preco)}</td><td>${rs(v.valor)}</td></tr>`).join('')+
   `<tr class="tot"><td class="l">${ROT[c]}</td><td></td><td></td><td></td><td>${num(S[c].cab)}</td><td></td><td>${rs(S[c].vend)}</td></tr>`).join('')+'</tbody>';
@@ -574,7 +605,8 @@ function lotacao(){const svg=$('gLot'),W=svg.clientWidth||700,H=+svg.getAttribut
   .map(([k,v,sub,ng])=>`<div><small>${k}</small><b class="${ng?'neg':''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const src=d&&d.cen&&d.v===10?d:(ls.v===10?ls:{});state={v:10,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
+ const src=d&&d.cen&&d.v===11?d:(ls.v===11?ls:{});state={v:11,precos:{...PRECOS,...(src.precos||{})},cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
+ porPreco();
  CEN.forEach(c=>porForm(c,state.cen[c]));render()}
 window.claude?.hot?.snapshot?.(()=>state);
 CEN.forEach(c=>$('f-'+c).addEventListener('input',render));

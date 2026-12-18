@@ -182,11 +182,11 @@ table.est td{vertical-align:top;padding-top:12px;padding-bottom:12px}
 </dialog>
 <dialog id="dCusteio" class="dlg" aria-labelledby="dCusteioT">
  <div class="dh"><h2 id="dCusteioT">Custeio (R$/mês)</h2><button type="button" class="lnk" data-fecha aria-label="Fechar">Fechar ✕</button></div>
- <p class="lead">Custeio do mês = <b>fixo</b> (igual nas duas opções) + <b>variável</b> (R$ por cabeça × rebanho de cada opção no mês).</p>
- <label class="cuv" for="cuVar">Custeio variável (R$ por cabeça por mês)<input type="number" id="cuVar" step="1" min="0"></label>
- <p class="note">Referência: Inttegra indica desembolso de até R$ 40/cab./mês, com cerca de 60% variável (≈ R$ 24/cab./mês) e 40% fixo. O fixo foi calibrado no custeio de 2026 da fazenda: R$ 600 mil/mês (Mangabinha 200 mil + Aroeiras 400 mil) com 3.443 cabeças → 600.000 − 24 × 3.443 ≈ R$ 517 mil/mês.</p>
+ <p class="lead">Custeio por mês, igual nas duas opções: <b>R$ 600 mil</b> até dez/26, <b>R$ 720 mil</b> de jan a jun/27 e <b>R$ 750 mil</b> de jul/27 a jun/28.</p>
+ <p class="note">Como chegamos aqui: em 2026 a fazenda gastou R$ 600 mil/mês (Mangabinha 200 mil + Aroeiras 400 mil) com 3.443 cabeças. Separando uma parte variável de R$ 20 a 24 por cabeça/mês (Inttegra: desembolso até R$ 40/cab./mês, ~60% variável) e aplicando ao rebanho simulado, o custeio médio fica em R$ 700–725 mil de jan a jun/27 e R$ 714–764 mil de jul/27 a jun/28, conforme a opção. Os valores acima são essas médias arredondadas.</p>
+ <label class="cuv" for="cuVar">Custeio variável extra (R$ por cabeça por mês, opcional)<input type="number" id="cuVar" step="1" min="0"></label>
  <div class="scroll"><table id="tCusteio"></table></div>
- <div class="cubt"><button type="button" id="cuTodos">Repetir o fixo de set/26 em todos os meses</button><button type="button" id="cuReset">Restaurar valores de referência</button></div>
+ <div class="cubt"><button type="button" id="cuReset">Restaurar valores de referência</button></div>
 </dialog>
 <header class="band">
  <div class="wrap">
@@ -397,10 +397,9 @@ function simular(P){
   const fluxo=caixa.map((c,m)=>{const ini=saldo;saldo+=c.venda-c.compra-c.custeio;if(saldo<min.v)min={v:saldo,m};return{...c,ini,saldo}});
   return{estado,vendas,fluxo,ciclo,min,compras,movs};
 }
-// Custeio = fixo (R$/mês) + variável (R$/cab./mês × rebanho do mês).
-// Variável: Inttegra (desembolso até R$ 40/cab./mês, 60% variável) = R$ 24/cab./mês.
-// Fixo: calibrado no custeio de 2026 (R$ 600 mil/mês com 3.443 cab.): 600.000 − 24 × 3.443 ≈ R$ 517 mil/mês.
-const CUSTEIO_VAR=24, CUSTEIO_FIXO=MESES.map(()=>517000);
+// Custeio por período (mesmo valor nas duas opções), a partir da média simulada com fixo + R$ 20–24/cab./mês (Inttegra):
+// set–dez/26 R$ 600 mil (real de 2026) · jan–jun/27 R$ 720 mil · jul/27–jun/28 R$ 750 mil. Variável por cabeça opcional (padrão 0).
+const CUSTEIO_VAR=0, CUSTEIO_FIXO=MESES.map((x,m)=>m<=3?600000:m<=9?720000:750000);
 if(typeof module!=='undefined')module.exports={CUSTEIO_VAR,CUSTEIO_FIXO,simular,PRECOS,CAT_PRECO,valorCat,PADRAO,MESES,CATS,FAZ,AREA,SUPORTE,CAL,COMPRAS};
 </script><script>{
 const $=id=>document.getElementById(id);
@@ -426,7 +425,7 @@ const ids=GRUPOS.flatMap(g=>g[1].map(x=>x[0]));
 CEN.forEach(c=>{$('f-'+c).innerHTML=`<div class="phead"><small>${ROT[c]}</small><h3>${NOME[c]}</h3><p>${LEAD[c]}</p></div><div class="grupos">`+
  GRUPOS.map(([lg,fs,extra])=>`<fieldset><legend>${lg}</legend>`+fs.map(([k,l,st,mx])=>`<label for="${c}_${k}">${l}<input type="number" id="${c}_${k}" data-k="${k}" step="${st}" min="0"${mx?` max="${mx}"`:''}></label>`).join('')+(extra?`<p class="hint" id="${c}_${extra}"></p>`:'')+'</fieldset>').join('')+
  `</div><button type="button" class="reset" data-c="${c}">Restaurar valores da ${ROT[c]}</button>`});
-const KEY='nsa-sim-13';
+const KEY='nsa-sim-14';
 let state;
 const lerForm=c=>{const P={compras:'realizado'};ids.forEach(k=>{const v=parseFloat($(c+'_'+k).value);P[k]=isFinite(v)?v:DEF[c][k]});return P};
 const porForm=(c,P)=>ids.forEach(k=>$(c+'_'+k).value=P[k]);
@@ -446,12 +445,11 @@ const porPreco=()=>TP.forEach(([k])=>{$('pr_'+k).value=state.precos[k];$('pr_'+k
 $('tPreco').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);state.precos[k]=isFinite(v)&&v>=0?v:PRECOS[k];e.target.classList.toggle('dif',state.precos[k]!==PRECOS[k]);if(k!=='touro')$('kg_'+k).textContent=n2.format(state.precos[k]/30);render()});
 $('prReset').addEventListener('click',()=>{state.precos={...PRECOS};porPreco();render()});
 // ---- custeio: fixo mês a mês + variável por cabeça ----
-$('tCusteio').innerHTML='<thead><tr><th class="l">Mês</th><th>Fixo (R$)</th><th>Rebanho · Op. 1</th><th>Total · Opção 1</th><th>Rebanho · Op. 2</th><th>Total · Opção 2</th></tr></thead><tbody>'+MESES.map((m,i)=>`<tr><td class="l">${m}</td><td><input type="number" id="cu_${i}" data-i="${i}" step="10000" min="0"></td><td id="cb1_${i}"></td><td id="ct1_${i}"></td><td id="cb2_${i}"></td><td id="ct2_${i}"></td></tr>`).join('')+'<tr class="tot"><td class="l">Total do período</td><td id="cuTotF"></td><td></td><td id="cuTot1"></td><td></td><td id="cuTot2"></td></tr></tbody>';
+$('tCusteio').innerHTML='<thead><tr><th class="l">Mês</th><th>Custeio (R$)</th><th>Rebanho · Op. 1</th><th>Total · Opção 1</th><th>Rebanho · Op. 2</th><th>Total · Opção 2</th></tr></thead><tbody>'+MESES.map((m,i)=>`<tr><td class="l">${m}</td><td><input type="number" id="cu_${i}" data-i="${i}" step="10000" min="0"></td><td id="cb1_${i}"></td><td id="ct1_${i}"></td><td id="cb2_${i}"></td><td id="ct2_${i}"></td></tr>`).join('')+'<tr class="tot"><td class="l">Total do período</td><td id="cuTotF"></td><td></td><td id="cuTot1"></td><td></td><td id="cuTot2"></td></tr></tbody>';
 const cuTot=()=>{if(!S)return;$('cuTotF').textContent=rs(state.fixo.reduce((s,x)=>s+x,0));[['1',S.menor],['2',S.maior]].forEach(([k,o])=>{o.r.fluxo.forEach((x,i)=>{$('cb'+k+'_'+i).textContent=num(x.cab);$('ct'+k+'_'+i).textContent=rs(x.custeio)});$('cuTot'+k).textContent=rs(o.custeio)})};
 const porCusteio=()=>{$('cuVar').value=state.cvar;$('cuVar').classList.toggle('dif',state.cvar!==CUSTEIO_VAR);MESES.forEach((m,i)=>{$('cu_'+i).value=state.fixo[i];$('cu_'+i).classList.toggle('dif',state.fixo[i]!==CUSTEIO_FIXO[i])})};
 $('tCusteio').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const v=parseFloat(e.target.value);state.fixo[+i]=isFinite(v)&&v>=0?v:CUSTEIO_FIXO[+i];e.target.classList.toggle('dif',state.fixo[+i]!==CUSTEIO_FIXO[+i]);render()});
 $('cuVar').addEventListener('input',e=>{const v=parseFloat(e.target.value);state.cvar=isFinite(v)&&v>=0?v:CUSTEIO_VAR;e.target.classList.toggle('dif',state.cvar!==CUSTEIO_VAR);render()});
-$('cuTodos').addEventListener('click',()=>{const v=state.fixo[0];state.fixo=state.fixo.map(()=>v);porCusteio();render()});
 $('cuReset').addEventListener('click',()=>{state.fixo=[...CUSTEIO_FIXO];state.cvar=CUSTEIO_VAR;porCusteio();render()});
 document.addEventListener('click',e=>{const o=e.target.closest('[data-dlg]');if(o)$(o.dataset.dlg).showModal();const f=e.target.closest('[data-fecha]');if(f)f.closest('dialog').close()});
 // ---- gráfico ----
@@ -644,7 +642,7 @@ function lotacao(){const svg=$('gLot'),W=svg.clientWidth||700,H=+svg.getAttribut
   .map(([k,v,sub,ng])=>`<div><small>${k}</small><b class="${ng?'neg':''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const src=d&&d.cen&&d.v===13?d:(ls.v===13?ls:{});state={v:13,precos:{...PRECOS,...(src.precos||{})},fixo:Array.isArray(src.fixo)&&src.fixo.length===MESES.length?src.fixo:[...CUSTEIO_FIXO],cvar:typeof src.cvar==='number'?src.cvar:CUSTEIO_VAR,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
+ const src=d&&d.cen&&d.v===14?d:(ls.v===14?ls:{});state={v:14,precos:{...PRECOS,...(src.precos||{})},fixo:Array.isArray(src.fixo)&&src.fixo.length===MESES.length?src.fixo:[...CUSTEIO_FIXO],cvar:typeof src.cvar==='number'?src.cvar:CUSTEIO_VAR,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
  porPreco();porCusteio();
  CEN.forEach(c=>porForm(c,state.cen[c]));render()}
 window.claude?.hot?.snapshot?.(()=>state);

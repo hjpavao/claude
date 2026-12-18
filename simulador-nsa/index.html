@@ -320,9 +320,10 @@ function simular(P){
         vender(m,f,'Macho D',pct(qtd(f,'Macho D'),vm),P.pMacho,'Machos desmamados');
         vender(m,f,'Bezerra F',pct(qtd(f,'Bezerra F'),vf),P.pFemea,'Bezerras desmamadas');
         mover(f,'Bezerra F','Fêmea D',qtd(f,'Bezerra F'))})}
-    if(m===11||m===14)FAZ.forEach(f=>{const c=ciclo[f];const mach=R(c.nascV27*pm),fem=c.nascV27-mach;
-      const mA=R(mach/2),fA=R(fem/2); add(f,'Bezerro M',m===11?mA:mach-mA,35,'s27'); add(f,'Bezerra F',m===11?fA:fem-fA,30,'s27')});
-    if(m===12){FAZ.forEach(f=>{const c=ciclo[f];if(c.nascC27){const mach=R(c.nascC27*pm);add(f,'Bezerro M',mach,35,'s27');add(f,'Bezerra F',c.nascC27-mach,30,'s27')}
+    if(m===12||m===14)FAZ.forEach(f=>{const c=ciclo[f];const mach=R(c.nascV27*pm),fem=c.nascV27-mach;
+      const mA=R(mach/2),fA=R(fem/2); add(f,'Bezerro M',m===12?mA:mach-mA,35,'s27'); add(f,'Bezerra F',m===12?fA:fem-fA,30,'s27')});
+    if(m===13)FAZ.forEach(f=>{const c=ciclo[f];if(c.nascC27){const mach=R(c.nascC27*pm);add(f,'Bezerro M',mach,35,'s27');add(f,'Bezerra F',c.nascC27-mach,30,'s27')}});
+    if(m===12){FAZ.forEach(f=>{
       vender(m,f,'Fêmea Engorda',pct(qtd(f,'Fêmea Engorda','d27'),P.vDescarte),P.pDescarte,'Vacas de descarte','d27')})}
     if(m===16)FAZ.forEach(f=>{const c=ciclo[f];const n=c.nascV27+(c.nascC27||0),mach=R(c.nascV27*pm)+R((c.nascC27||0)*pm);
       c.mortM27=R(mach*mo);c.mortF27=R((n-mach)*mo);morrer(f,'Bezerro M',c.mortM27,'s27');morrer(f,'Bezerra F',c.mortF27,'s27')});

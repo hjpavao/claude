@@ -269,7 +269,7 @@ const PADRAO={compras:'realizado',prenhez:80,aborto:10,mort:3,machos:50,
   custeio1:600000,custeio2:720000,arroba:370,
   vMachoMang27:100,vFemeaMang27:0,vMachoAro27:0,vFemeaAro27:100,pMacho:3750,pFemea:3300,
   vVazias:100,pVazia:4900,vDescarte:100,pDescarte:5280,
-  touros:60,pTouro:12500,vGarrote:100,pGarrote:7100,vMacho28:0,vFemea28:0};
+  touros:60,pTouro:12500,vGarrote:100,pGarrote:7400,vMacho28:0,vFemea28:0};
 const R=x=>Math.floor(x+0.5);
 
 function simular(P){
@@ -332,7 +332,7 @@ function simular(P){
       c.perdas27=c.abV27+(c.abC27||0)+c.mortM27+c.mortF27; c.expostas28=E-c.perdas27; c.vazias28=R(c.expostas28*(1-pr));
       c.descarte28=c.perdas27+c.vazias28; mover(f,'Matrizes','Fêmea Engorda',c.descarte28,null,'d28')});
       vender(m,'Aroeiras','Touros',P.touros,P.pTouro,'Touros PO')}
-    if(m===20)vender(m,'Aroeiras','Garrote',pct(garroteComprado,P.vGarrote),P.pGarrote,'Garrotes (lote comprado)','compra');
+    if(m===19)vender(m,'Aroeiras','Garrote',pct(garroteComprado,P.vGarrote),P.pGarrote,'Garrotes (lote comprado)','compra');
     if(m===21){morrer('Aroeiras','Matrizes',15);morrer('Mangabinha','Matrizes',27);morrer('Aroeiras','Garrote',5);
       mover('Aroeiras','Garrote','Boi',qtd('Aroeiras','Garrote','inv'),'inv');
       FAZ.forEach(f=>{mover(f,'Macho D','Garrote',qtd(f,'Macho D'));mover(f,'Novilha','Matrizes',qtd(f,'Novilha'));
@@ -372,13 +372,13 @@ const GRUPOS=[
  ['Custeio (R$/mês)',[['custeio1','set/26 a jun/27',10000],['custeio2','jul/27 a jun/28',10000]]],
  ['Desmama jun/27 (% vendido)',[['vMachoMang27','Machos · Mangabinha',5,100],['vMachoAro27','Machos · Aroeiras',5,100],['vFemeaMang27','Bezerras · Mangabinha',5,100],['vFemeaAro27','Bezerras · Aroeiras',5,100]]],
  ['Desmama jun/28 (% vendido)',[['vMacho28','Machos · as duas fazendas',5,100],['vFemea28','Bezerras · as duas fazendas',5,100]]],
- ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas compradas vazias jun/27',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados mai/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]],
+ ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas compradas vazias jun/27',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados abr/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]],
  ['Preços (R$)',[['pMacho','Macho desmamado (cab.)',50],['pFemea','Bezerra desmamada (cab.)',50],['pVazia','Novilha vazia (cab.)',50],['pDescarte','Vaca de descarte (cab.)',50],['pGarrote','Garrote (cab.)',50],['pTouro','Touro (cab.)',100],['arroba','Valor da @ no estoque',5]]]];
 const ids=GRUPOS.flatMap(g=>g[1].map(x=>x[0]));
 CEN.forEach(c=>{$('f-'+c).innerHTML=`<div class="phead"><small>${ROT[c]}</small><h3>${NOME[c]}</h3><p>${LEAD[c]}</p></div><div class="grupos">`+
  GRUPOS.map(([lg,fs,extra])=>`<fieldset><legend>${lg}</legend>`+fs.map(([k,l,st,mx])=>`<label for="${c}_${k}">${l}<input type="number" id="${c}_${k}" data-k="${k}" step="${st}" min="0"${mx?` max="${mx}"`:''}></label>`).join('')+(extra?`<p class="hint" id="${c}_${extra}"></p>`:'')+'</fieldset>').join('')+
  `</div><button type="button" class="reset" data-c="${c}">Restaurar valores da ${ROT[c]}</button>`});
-const KEY='nsa-sim-7';
+const KEY='nsa-sim-8';
 let state;
 const lerForm=c=>{const P={compras:'realizado'};ids.forEach(k=>{const v=parseFloat($(c+'_'+k).value);P[k]=isFinite(v)?v:DEF[c][k]});return P};
 const porForm=(c,P)=>ids.forEach(k=>$(c+'_'+k).value=P[k]);
@@ -569,7 +569,7 @@ function lotacao(){const svg=$('gLot'),W=svg.clientWidth||700,H=+svg.getAttribut
   .map(([k,v,sub,ng])=>`<div><small>${k}</small><b class="${ng?'neg':''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const src=d&&d.cen&&d.v===7?d:(ls.v===7?ls:{});state={v:7,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
+ const src=d&&d.cen&&d.v===8?d:(ls.v===8?ls:{});state={v:8,cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
  CEN.forEach(c=>porForm(c,state.cen[c]));render()}
 window.claude?.hot?.snapshot?.(()=>state);
 CEN.forEach(c=>$('f-'+c).addEventListener('input',render));

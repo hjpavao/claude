@@ -153,9 +153,11 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 .movl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px}
 .movl li{display:flex;align-items:center;font-size:14px;padding:3px 0}.movl li b{margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums}.movl li b.neg{color:var(--acc)}
 button.lnk{background:none;border:0;min-height:0;padding:0;color:var(--g);text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer}
-dialog#dPreco{max-width:min(980px,94vw);width:100%;border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--bg);color:var(--ink)}
-dialog#dPreco::backdrop{background:rgb(0 0 0/.45)}
-#dPreco .dh{display:flex;justify-content:space-between;align-items:center;gap:12px}#dPreco h2{margin:0}
+dialog.dlg,dialog#dPreco{max-width:min(980px,94vw);width:100%;border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--bg);color:var(--ink)}
+dialog.dlg::backdrop,dialog#dPreco::backdrop{background:rgb(0 0 0/.45)}
+#dPreco .dh,.dlg .dh{display:flex;justify-content:space-between;align-items:center;gap:12px}#dPreco h2,.dlg h2{margin:0}
+dialog#dCusteio{max-width:min(440px,94vw)}#tCusteio input{width:150px;text-align:right}#tCusteio td{padding-top:4px;padding-bottom:4px}
+.plinks{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;margin:-6px 0 18px;color:var(--mut)}
 #tPreco input{width:96px;text-align:right}#tPreco td{vertical-align:top;padding-top:10px;padding-bottom:10px}#tPreco small{line-height:1.35;display:inline-block}#tPreco td small{color:var(--mut)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -168,6 +170,12 @@ dialog#dPreco::backdrop{background:rgb(0 0 0/.45)}
  <p class="note">Fonte: Scot Consultoria, cotações de 17/12/2026 · reposição Nelore em Mato Grosso do Sul; boi e vaca gorda em Campo Grande, à vista, preço bruto. Para cada categoria do simulador foi usada a faixa de peso da Scot mais próxima do peso simulado.</p>
  <button type="button" id="prReset">Restaurar preços da Scot</button>
 </dialog>
+<dialog id="dCusteio" class="dlg" aria-labelledby="dCusteioT">
+ <div class="dh"><h2 id="dCusteioT">Custeio (R$/mês)</h2><button type="button" class="lnk" data-fecha aria-label="Fechar">Fechar ✕</button></div>
+ <p class="lead">Custeio de cada mês, o mesmo para as duas opções.</p>
+ <div class="scroll"><table id="tCusteio"></table></div>
+ <button type="button" id="cuReset">Restaurar custeio do plano</button>
+</dialog>
 <header class="band">
  <div class="wrap">
   <h1>Rebanho e caixa · Grupo NSA</h1>
@@ -177,7 +185,8 @@ dialog#dPreco::backdrop{background:rgb(0 0 0/.45)}
 
 <section class="band" id="premissas"><div class="wrap">
  <h2>Premissas</h2>
- <p class="lead">Ajuste as variáveis de cada opção. Os campos com valor diferente da outra opção ficam destacados. Os preços valem para as duas opções: <button type="button" class="lnk" data-preco>tabela de preços</button>.</p>
+ <p class="lead">Ajuste as variáveis de cada opção. Os campos com valor diferente da outra opção ficam destacados.</p>
+ <p class="plinks"><span>Valem para as duas opções:</span> <button type="button" class="lnk" data-dlg="dPreco">Tabela de preços</button> <button type="button" class="lnk" data-dlg="dCusteio">Custeio (R$/mês)</button></p>
  <div class="duo">
   <form class="painel" id="f-menor" autocomplete="off" data-c="menor"></form>
   <form class="painel p2" id="f-maior" autocomplete="off" data-c="maior"></form>
@@ -364,7 +373,7 @@ function simular(P){
         mover(f,'Bezerra F','Fêmea D',qtd(f,'Bezerra F'))})}
     // ganho de peso do mês
     lotes.forEach(l=>{l.w+=GMD[CURVA[l.cat]][CAL[m]]*DIAS[m]});
-    caixa[m].custeio=m<=9?P.custeio1:P.custeio2;
+    caixa[m].custeio=P.custeio?P.custeio[m]:(m<=9?P.custeio1:P.custeio2);
     const snap={};FAZ.forEach(f=>{snap[f]={};CATS.forEach(c=>{const ls=lotes.filter(l=>l.faz===f&&l.cat===c);snap[f][c]={n:ls.reduce((s,l)=>s+l.n,0),kg:ls.reduce((s,l)=>s+l.n*l.w,0)}})});
     estado.push(snap);
   }
@@ -372,7 +381,8 @@ function simular(P){
   const fluxo=caixa.map((c,m)=>{const ini=saldo;saldo+=c.venda-c.compra-c.custeio;if(saldo<min.v)min={v:saldo,m};return{...c,ini,saldo}});
   return{estado,vendas,fluxo,ciclo,min,compras,movs};
 }
-if(typeof module!=='undefined')module.exports={simular,PRECOS,CAT_PRECO,valorCat,PADRAO,MESES,CATS,FAZ,AREA,SUPORTE,CAL,COMPRAS};
+const CUSTEIO=MESES.map((x,m)=>m<=9?600000:720000);
+if(typeof module!=='undefined')module.exports={CUSTEIO,simular,PRECOS,CAT_PRECO,valorCat,PADRAO,MESES,CATS,FAZ,AREA,SUPORTE,CAL,COMPRAS};
 </script><script>{
 const $=id=>document.getElementById(id);
 const nf=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
@@ -390,7 +400,6 @@ const LEAD={menor:'Plano desenhado: vende os machos desmamados da Mangabinha e a
 const DEF={menor:{...PADRAO},maior:{...PADRAO,vMachoMang27:0,vFemeaAro27:0}};
 const GRUPOS=[
  ['Reprodução',[['prenhez','Prenhez (%)',1,100],['aborto','Aborto / perda de gestação (%)',1,100],['mort','Mortalidade de bezerros (%)',1,100],['mortAd','Mortalidade de adultos e desmamados (% ao ano, jun)',.5,100],['machos','Machos nos nascimentos (%)',1,100]],'desmama'],
- ['Custeio (R$/mês)',[['custeio1','set/26 a jun/27',10000],['custeio2','jul/27 a jun/28',10000]]],
  ['Desmama jun/27 (% vendido)',[['vMachoMang27','Machos · Mangabinha',5,100],['vMachoAro27','Machos · Aroeiras',5,100],['vFemeaMang27','Bezerras · Mangabinha',5,100],['vFemeaAro27','Bezerras · Aroeiras',5,100]]],
  ['Desmama jun/28 (% vendido)',[['vMacho28','Machos · as duas fazendas',5,100],['vFemea28','Bezerras · as duas fazendas',5,100]]],
  ['Vacas e garrotes (% vendido)',[['vVazias','Novilhas vazias (jun)',5,100],['vDescarte','Vacas de descarte set/27',5,100],['vGarrote','Garrotes comprados abr/28',5,100],['touros','Touros PO abr/28 (cab.)',1]]]];
@@ -398,7 +407,7 @@ const ids=GRUPOS.flatMap(g=>g[1].map(x=>x[0]));
 CEN.forEach(c=>{$('f-'+c).innerHTML=`<div class="phead"><small>${ROT[c]}</small><h3>${NOME[c]}</h3><p>${LEAD[c]}</p></div><div class="grupos">`+
  GRUPOS.map(([lg,fs,extra])=>`<fieldset><legend>${lg}</legend>`+fs.map(([k,l,st,mx])=>`<label for="${c}_${k}">${l}<input type="number" id="${c}_${k}" data-k="${k}" step="${st}" min="0"${mx?` max="${mx}"`:''}></label>`).join('')+(extra?`<p class="hint" id="${c}_${extra}"></p>`:'')+'</fieldset>').join('')+
  `</div><button type="button" class="reset" data-c="${c}">Restaurar valores da ${ROT[c]}</button>`});
-const KEY='nsa-sim-11';
+const KEY='nsa-sim-12';
 let state;
 const lerForm=c=>{const P={compras:'realizado'};ids.forEach(k=>{const v=parseFloat($(c+'_'+k).value);P[k]=isFinite(v)?v:DEF[c][k]});return P};
 const porForm=(c,P)=>ids.forEach(k=>$(c+'_'+k).value=P[k]);
@@ -417,7 +426,13 @@ $('tPreco').innerHTML='<thead><tr><th class="l">Categoria</th><th class="l">Refe
 const porPreco=()=>TP.forEach(([k])=>{$('pr_'+k).value=state.precos[k];$('pr_'+k).classList.toggle('dif',state.precos[k]!==PRECOS[k]);if(k!=='touro')$('kg_'+k).textContent=n2.format(state.precos[k]/30)});
 $('tPreco').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);state.precos[k]=isFinite(v)&&v>=0?v:PRECOS[k];e.target.classList.toggle('dif',state.precos[k]!==PRECOS[k]);if(k!=='touro')$('kg_'+k).textContent=n2.format(state.precos[k]/30);render()});
 $('prReset').addEventListener('click',()=>{state.precos={...PRECOS};porPreco();render()});
-document.addEventListener('click',e=>{if(e.target.closest('[data-preco]'))$('dPreco').showModal();if(e.target.closest('[data-fecha]'))$('dPreco').close()});
+// ---- custeio mês a mês ----
+$('tCusteio').innerHTML='<thead><tr><th class="l">Mês</th><th>Custeio (R$)</th></tr></thead><tbody>'+MESES.map((m,i)=>`<tr><td class="l">${m}</td><td><input type="number" id="cu_${i}" data-i="${i}" step="10000" min="0"></td></tr>`).join('')+'<tr class="tot"><td class="l">Total do período</td><td id="cuTot"></td></tr></tbody>';
+const cuTot=()=>{$('cuTot').textContent=rs(state.custeio.reduce((s,x)=>s+x,0))};
+const porCusteio=()=>{MESES.forEach((m,i)=>{$('cu_'+i).value=state.custeio[i];$('cu_'+i).classList.toggle('dif',state.custeio[i]!==CUSTEIO[i])});cuTot()};
+$('tCusteio').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const v=parseFloat(e.target.value);state.custeio[+i]=isFinite(v)&&v>=0?v:CUSTEIO[+i];e.target.classList.toggle('dif',state.custeio[+i]!==CUSTEIO[+i]);cuTot();render()});
+$('cuReset').addEventListener('click',()=>{state.custeio=[...CUSTEIO];porCusteio();render()});
+document.addEventListener('click',e=>{const o=e.target.closest('[data-dlg]');if(o)$(o.dataset.dlg).showModal();const f=e.target.closest('[data-fecha]');if(f)f.closest('dialog').close()});
 // ---- gráfico ----
 const passo=v=>{const p=10**Math.floor(Math.log10(v)),k=v/p;return(k<=1.5?1:k<=3?2:k<=7?5:10)*p};
 function escala(lo,hi,n=5){if(hi===lo)hi=lo+1;const st=passo((hi-lo)/n);return{lo:Math.floor(lo/st)*st,hi:Math.ceil(hi/st)*st,st}}
@@ -463,7 +478,7 @@ function blocoEstoque(o,figId,tabId){const t=tot(o),arr=t.kg/30,vt=valEst(o);
   ORDEM.filter(c=>o[c].n>0).map(c=>`<tr><td>${NOMES[c]}</td><td>${num(o[c].n)}</td><td>${n2.format(o[c].kg/30/o[c].n)}</td><td>${num(o[c].kg/30)}</td><td>${n2.format(valorCat(c,o[c].n,o[c].kg,state.precos)/1e6)}</td></tr>`).join('')+
   `<tr class="tot"><td>Total</td><td>${num(t.n)}</td><td>${n2.format(arr/t.n)}</td><td>${num(arr)}</td><td>${n2.format(vt/1e6)}</td></tr></tbody>`;return{n:t.n,arr,rs:vt}}
 // ---- resumo ----
-function resumo(P){const r=simular({...P,precos:state.precos}),n=MESES.length,F=r.fluxo,fo=somaFaz(r.estado[n-1]),f=tot(fo);
+function resumo(P){const r=simular({...P,precos:state.precos,custeio:state.custeio}),n=MESES.length,F=r.fluxo,fo=somaFaz(r.estado[n-1]),f=tot(fo);
  return{r,P,caixa:F[n-1].saldo,min:r.min,reb:f.n,arr:f.kg/30,est:valEst(fo),vend:r.vendas.reduce((s,v)=>s+v.valor,0),cab:r.vendas.reduce((s,v)=>s+v.n,0),custeio:F.reduce((s,x)=>s+x.custeio,0)}}
 function render(){
  CEN.forEach(c=>state.cen[c]=lerForm(c));salvar();
@@ -513,7 +528,7 @@ function render(){
   ['Caixa em jun/28',s=>s.caixa,mi],['Rebanho em jun/28 (cab.)',s=>s.reb,num],['Estoque em jun/28 (@)',s=>s.arr,num],['Estoque em jun/28 (R$)',s=>s.est,mi],['Caixa + estoque em jun/28',s=>s.caixa+s.est,mi]];
  $('tComp').innerHTML='<thead><tr><th>Indicador</th><th>Opção 1 · Venda na desmama</th><th>Opção 2 · Ciclo completo</th><th>Diferença (2 − 1)</th></tr></thead><tbody>'+
   linhas.map(([l,f,fm,x],k)=>{const A=f(S.menor),B=f(S.maior);return`<tr class="${k===linhas.length-1?'tot':''}"><td>${l}</td><td class="${A<0?'neg':''}">${fm(A)}${x?' ('+x(S.menor)+')':''}</td><td class="${B<0?'neg':''}">${fm(B)}${x?' ('+x(S.maior)+')':''}</td><td>${fm(B-A)}</td></tr>`}).join('')+'</tbody>';
- $('nArroba').innerHTML='Vendas e estoque usam o mesmo preço por categoria (R$/@ × peso simulado), da tabela Scot Consultoria · MS/Campo Grande, 17/12/2026. <button type="button" class="lnk" data-preco>Ver tabela de preços</button>';
+ $('nArroba').innerHTML='Vendas e estoque usam o mesmo preço por categoria (R$/@ × peso simulado), da tabela Scot Consultoria · MS/Campo Grande, 17/12/2026. <button type="button" class="lnk" data-dlg="dPreco">Ver tabela de preços</button>';
  $('tVendas').innerHTML='<thead><tr><th class="l">Opção</th><th>Mês</th><th class="l">Fazenda</th><th class="l">Venda</th><th>Cab.</th><th>R$/cab.</th><th>Total</th></tr></thead><tbody>'+
   CEN.map(c=>S[c].r.vendas.map(v=>`<tr><td class="l">${ROT[c]}</td><td>${MESES[v.m]}</td><td class="l">${v.faz}</td><td class="l">${esc(v.rotulo)}</td><td>${num(v.n)}</td><td>${rs(v.preco)}</td><td>${rs(v.valor)}</td></tr>`).join('')+
   `<tr class="tot"><td class="l">${ROT[c]}</td><td></td><td></td><td></td><td>${num(S[c].cab)}</td><td></td><td>${rs(S[c].vend)}</td></tr>`).join('')+'</tbody>';
@@ -605,8 +620,8 @@ function lotacao(){const svg=$('gLot'),W=svg.clientWidth||700,H=+svg.getAttribut
   .map(([k,v,sub,ng])=>`<div><small>${k}</small><b class="${ng?'neg':''}">${v}</b>${sub?`<small>${sub}</small>`:''}</div>`).join('')}
 function salvar(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 function start(d){let ls={};try{ls=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- const src=d&&d.cen&&d.v===11?d:(ls.v===11?ls:{});state={v:11,precos:{...PRECOS,...(src.precos||{})},cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
- porPreco();
+ const src=d&&d.cen&&d.v===12?d:(ls.v===12?ls:{});state={v:12,precos:{...PRECOS,...(src.precos||{})},custeio:Array.isArray(src.custeio)&&src.custeio.length===MESES.length?src.custeio:[...CUSTEIO],cen:{menor:{...DEF.menor,...(src.cen?.menor||{})},maior:{...DEF.maior,...(src.cen?.maior||{})}}};
+ porPreco();porCusteio();
  CEN.forEach(c=>porForm(c,state.cen[c]));render()}
 window.claude?.hot?.snapshot?.(()=>state);
 CEN.forEach(c=>$('f-'+c).addEventListener('input',render));

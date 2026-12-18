@@ -140,6 +140,12 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 .lot-t{margin-top:34px}
 #evolucao details{margin-top:22px}
 .det small+b+small,.det b+small{display:block;color:var(--mut);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;align-items:center}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:11px;height:11px;border-radius:2px;display:inline-block;opacity:.35}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}.chip[aria-pressed=true] i{opacity:1}
+.chip.todas{border-style:dashed;color:var(--g)}
+.pmk{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px;margin-left:6px}.pmk i{width:18px;border-top:2px dotted var(--ink);display:inline-block}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -162,12 +168,12 @@ tr.difr td{background:light-dark(#fff3ec,#2a1a12)}
 
 <section class="band alt" id="evolucao"><div class="wrap">
  <h2>Evolução do rebanho</h2>
- <p class="lead">Cabeças por categoria, mês a mês. Escolha a opção e passe o mouse numa barra para ver os números do mês.</p>
+ <p class="lead">Cabeças por categoria (colunas) e peso médio (linha), mês a mês. Escolha a opção e as categorias; passe o mouse numa barra para ver os números do mês.</p>
  <div class="opsel" id="opSel" role="group" aria-label="Opção do gráfico">
   <button type="button" data-op="menor" aria-pressed="true">Opção 1 · Venda na desmama</button>
   <button type="button" data-op="maior" aria-pressed="false">Opção 2 · Ciclo completo</button>
  </div>
- <div class="key" id="kReb"></div>
+ <div class="chips" id="kReb" role="group" aria-label="Categorias do gráfico"></div>
  <svg class="chart" id="gReb" height="400" role="img" aria-label="Rebanho por categoria, mês a mês"></svg>
  <div id="rebDet" class="det" aria-live="polite"></div>
  <details><summary>Calendário do rebanho (o que o modelo considera)</summary><div class="scroll"><table class="stack" id="tCal"></table></div></details>
@@ -475,19 +481,29 @@ function render(){
 const GRP=[['Matrizes',['Matrizes'],'#1d4d38'],['Novilhas',['Novilha'],'#5f9a72'],['Bezerros mamando',['Bezerro M','Bezerra F'],'#a9d3b4'],['Desmamados',['Macho D','Fêmea D'],'#d39a2c'],['Garrotes e bois',['Garrote','Boi'],'#8a5a3b'],['Vacas de descarte',['Fêmea Engorda'],'#c8796b'],['Touros',['Touros'],'#5a6b63']];
 let rebSel=null,rebOp='menor';
 const grpMes=(r,i)=>{const o=somaFaz(r.estado[i]);return GRP.map(([n,cs])=>cs.reduce((a,c)=>a+o[c].n,0))};
-function rebChart(svg,r,ymax){const W=svg.clientWidth||600,H=+svg.getAttribute('height'),pd={l:52,r:12,t:22,b:28},n=MESES.length,bw=(W-pd.l-pd.r)/n;
+const grpKg=(r,i)=>{const o=somaFaz(r.estado[i]);return GRP.map(([n,cs])=>cs.reduce((a,c)=>a+o[c].kg,0))};
+let rebCats=GRP.map(()=>true);
+const pesoMed=(r,i)=>{const g=grpMes(r,i),k=grpKg(r,i);let n=0,kg=0;g.forEach((v,j)=>{if(rebCats[j]){n+=v;kg+=k[j]}});return n?kg/n/30:null};
+function rebChart(svg,r,ymax,wmax){const W=svg.clientWidth||600,H=+svg.getAttribute('height'),pd={l:52,r:50,t:22,b:28},n=MESES.length,bw=(W-pd.l-pd.r)/n;
  const y=escala(0,ymax,5),Y=v=>pd.t+(H-pd.t-pd.b)*(1-(v-y.lo)/(y.hi-y.lo));let s=eixos(W,H,pd,y);
+ const yw=escala(0,wmax,5),YW=v=>pd.t+(H-pd.t-pd.b)*(1-(v-yw.lo)/(yw.hi-yw.lo));
+ for(let v=yw.lo;v<=yw.hi+1e-9;v+=yw.st)s+=`<text x="${W-pd.r+8}" y="${YW(v)+4}">${nf.format(v)} @</text>`;
  if(rebSel!=null)s+=`<rect class="sel" x="${pd.l+bw*rebSel}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"/>`;
+ const pts=[];let hits='';
  for(let i=0;i<n;i++){const g=grpMes(r,i);let a=0;const x=pd.l+bw*i+bw*.14,w=bw*.72;
-  g.forEach((v,k)=>{if(v>0){s+=`<rect x="${x}" width="${w}" y="${Y(a+v)}" height="${Y(a)-Y(a+v)}" fill="${GRP[k][2]}"/>`;a+=v}});
-  if(i%3===0||i===n-1)s+=`<text x="${x+w/2}" y="${Y(a)-5}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${num(a)}</text>`;
-  s+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}: ${num(a)} cab.</title></rect>`}
+  g.forEach((v,k)=>{if(v>0&&rebCats[k]){s+=`<rect x="${x}" width="${w}" y="${Y(a+v)}" height="${Y(a)-Y(a+v)}" fill="${GRP[k][2]}"/>`;a+=v}});
+  if(a&&(i%3===0||i===n-1))s+=`<text x="${x+w/2}" y="${Y(a)-5}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${num(a)}</text>`;
+  const pm=pesoMed(r,i);if(pm!=null)pts.push([pd.l+bw*(i+.5),YW(pm)]);
+  hits+=`<rect class="hit" data-m="${i}" x="${pd.l+bw*i}" width="${bw}" y="${pd.t}" height="${H-pd.t-pd.b}"><title>${MESES[i]}: ${num(a)} cab.${pm!=null?' · '+n2.format(pm)+' @/cab.':''}</title></rect>`}
+ if(pts.length)s+=(`<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 3" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2" fill="var(--ink)"/>`).join(''));s+=hits;
  svg.innerHTML=s}
-function rebDet(i){const g=grpMes(S[rebOp].r,i),t=g.reduce((a,b)=>a+b,0);
- $('rebDet').innerHTML=`<div><small>${ROT[rebOp]} · mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],k)=>`<div><small>${n}</small><b>${num(g[k])}</b></div>`).join('')+`<div><small>Total</small><b>${num(t)}</b></div>`}
-function rebanho(){const mx=Math.max(...CEN.flatMap(c=>MESES.map((m,i)=>grpMes(S[c].r,i).reduce((a,b)=>a+b,0))));
- $('kReb').innerHTML=GRP.map(([n,,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
- rebChart($('gReb'),S[rebOp].r,mx*1.08);document.querySelectorAll('#opSel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
+function rebDet(i){const r=S[rebOp].r,g=grpMes(r,i),k=grpKg(r,i),pm=pesoMed(r,i);let t=0;g.forEach((v,j)=>{if(rebCats[j])t+=v});
+ $('rebDet').innerHTML=`<div><small>${ROT[rebOp]} · mês</small><b>${MESES[i]}</b></div>`+GRP.map(([n],j)=>rebCats[j]?`<div><small>${n}</small><b>${num(g[j])}</b><small>${g[j]?n2.format(k[j]/g[j]/30)+' @/cab.':''}</small></div>`:'').join('')+`<div><small>Total selecionado</small><b>${num(t)}</b><small>${pm!=null?'peso médio '+n2.format(pm)+' @ ('+num(pm*30)+' kg)':''}</small></div>`}
+function rebanho(){const sel=(r,i)=>grpMes(r,i).reduce((a,v,j)=>a+(rebCats[j]?v:0),0);
+ const mx=Math.max(1,...CEN.flatMap(c=>MESES.map((m,i)=>sel(S[c].r,i)))),wm=Math.max(1,...CEN.flatMap(c=>MESES.map((m,i)=>pesoMed(S[c].r,i)||0)));
+ $('kReb').innerHTML=GRP.map(([n,,c],j)=>`<button type="button" class="chip" data-g="${j}" aria-pressed="${rebCats[j]}"><i style="background:${c}"></i>${n}</button>`).join('')+
+  `<button type="button" class="chip todas" data-g="all">${rebCats.every(Boolean)?'Limpar':'Todas'}</button><span class="pmk"><i></i>Peso médio (@/cab., eixo da direita)</span>`;
+ rebChart($('gReb'),S[rebOp].r,mx*1.08,wm*1.1);document.querySelectorAll('#opSel button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.op===rebOp));rebDet(rebSel??MESES.length-1);
  // calendário
  const ev=[],add=(m,e,a,b)=>ev.push([m,e,a,b]);const sum=(s,f)=>FAZ.reduce((t,z)=>t+(f(s.r.ciclo[z])||0),0);
  const P1=state.cen.menor,P2=state.cen.maior,A=S.menor,B=S.maior;
@@ -538,6 +554,7 @@ document.querySelectorAll('.reset').forEach(b=>b.addEventListener('click',()=>{p
 const escolher=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(e.type==='click'||mesSel!==m){mesSel=m;fluxo($('gCaixa'));detalhe(m)}};
 $('gCaixa').addEventListener('click',escolher);
 const escReb=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(rebSel!==m){rebSel=m;rebanho()}};$('gReb').addEventListener('click',escReb);
+$('kReb').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=b.dataset.g;if(g==='all'){const all=rebCats.every(Boolean);rebCats=GRP.map((x,j)=>all?j===0:true)}else{const j=+g;if(rebCats[j]&&rebCats.filter(Boolean).length===1)return;rebCats[j]=!rebCats[j]}rebanho()});
 const escLot=e=>{const t=e.target.closest('rect.hit');if(!t||!S)return;const m=+t.dataset.m;if(lotSel!==m){lotSel=m;lotacao()}};$('gLot').addEventListener('click',escLot);$('gLot').addEventListener('pointerover',escLot);document.querySelectorAll('#lotFaz button').forEach(x=>x.addEventListener('click',()=>{lotFaz=x.dataset.faz;lotacao()}));$('gReb').addEventListener('pointerover',escReb);document.querySelectorAll('#opSel button').forEach(x=>x.addEventListener('click',()=>{rebOp=x.dataset.op;rebanho();lotacao()}));$('gCaixa').addEventListener('pointerover',escolher);
 const ro=new ResizeObserver(()=>{if(state)render()});ro.observe($('gCaixa'));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

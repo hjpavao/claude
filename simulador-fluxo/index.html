@@ -169,10 +169,17 @@ const range = (a, b, v) => { const o = {}; for (let k = a; k <= b; k++) o[k] = v
 const REB = [8758, 8758, 8758, 8758, 8758, 8094, 8094, 8094, 8447, 10537, 11397, 11397, 11281, 11281, 11281, 10533, 10533, 10420];
 const INTT = [['o2', 'Inttegra · Top indicadores', 73.57], ['o3', 'Inttegra · Top rentáveis', 101.73], ['o4', 'Inttegra · Média', 127.32]];
 const INTTo = ([id, nome, c]) => { const v = {}; REB.forEach((n, i) => v[K(2027, 1) + i] = Math.round(n * c)); return { id, nome, linhas: [{ id: id + 'l', d: 'Desembolso R$ ' + c.toFixed(2).replace('.', ',') + '/cab × rebanho do mês', v }] } };
+// Orçamento 2027 rev.01 · soma das abas Aroeiras + Mangaba (sem compra de gado e de terra); jan–jun/28 repete jan–jun/27
+const O27 = () => { const g = (d, f) => { const v = {}; for (let i = 0; i < 18; i++) v[K(2027, 1) + i] = f(i % 12); return { id: 'o5' + d[0], d: d[1], v } };
+ return { id: 'o5', nome: 'Orçamento 2027', linhas: [
+  g(['p', 'Despesas de produção'], m => m >= 10 ? 531757 : 511757),
+  g(['a', 'Despesas administrativas'], m => m >= 7 ? 67006 : 58006),
+  g(['i', 'Investimentos em instalações e veículos'], () => 25395),
+  g(['c', 'Consórcios'], () => 10823)] } };
 const EXEMPLO = () => ({
- v: 2, base: BASE, intt: 3, ini: 0, inicio: K(2027, 1), meses: 18,
+ v: 2, base: BASE, intt: 3, o27: 1, ini: 0, inicio: K(2027, 1), meses: 18,
  precos: PRECOS0(),
- orc: INTT.map(INTTo),
+ orc: INTT.map(INTTo).concat(O27()),
  rec: [{ id: 'r1', nome: 'Vendas base', linhas: [
   { id: 'a1', c: 'p1', v: { [K(2027, 6)]: 600, [K(2028, 6)]: 44 } },
   { id: 'a2', c: 'p2', v: { [K(2027, 9)]: 509 } },
@@ -368,6 +375,7 @@ const start = d => {
  if (st && st.base !== BASE) { const o = st.orc.find(x => x.id === 'o1'), l = o && o.linhas.find(x => x.id === 'l1'); if (l) Object.assign(l.v, range(K(2027, 1), K(2028, 6), BASE)); st.base = BASE }
  if (!st) st = EXEMPLO();
  if (st.intt !== 3) { st.orc = st.orc.filter(o => o.id !== 'o1'); if (!st.orc.some(o => o.id === st.selOrc)) st.selOrc = 'o2' }
+ if (!st.o27) { if (!st.orc.some(o => o.id === 'o5')) st.orc.push(O27()); st.o27 = 1 }
  if (st.intt !== 3) { INTT.forEach(x => { const n = INTTo(x), i = st.orc.findIndex(o => o.id === x[0]); if (i < 0) st.orc.push(n); else st.orc[i] = n }); st.intt = 3 }
  controles(); render();
  new ResizeObserver(() => graf(calc())).observe($('graf'));

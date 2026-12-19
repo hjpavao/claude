@@ -244,8 +244,8 @@ function graf(c) {
 }
 
 function det(c) {
- const i = sel != null && c.rows[sel] ? sel : c.rows.indexOf(c.min), x = c.rows[i];
- if (!x) { $('det').innerHTML = ''; return }
+ const x = sel != null ? c.rows[sel] : null;
+ if (!x) { $('det').innerHTML = '<div class="itens" style="margin:0">Toque em um mês do gráfico para ver o detalhe.</div>'; return }
  const it = (p, sg) => p ? p.linhas.filter(l => +l.v[x.k]).map(l => esc(nomeL(p, l)) + (isRec(p) ? ' (' + nf.format(+l.v[x.k]) + ' cab.)' : '') + ' ' + sg + rs(val(p, l, x.k))).join(' · ') : '';
  const a = it(c.r, ''), b = it(c.o, '−');
  $('det').innerHTML = [['Mês', lab(x.k)], ['Entradas', rs(x.e)], ['Saídas', rs(-x.d)], ['Resultado do mês', rs(x.res), x.res < 0], ['Saldo acumulado', rs(x.s), x.s < 0]]
@@ -351,7 +351,7 @@ $('ini').addEventListener('input', e => { st.ini = +e.target.value || 0; render(
 $('inicio').addEventListener('change', e => { st.inicio = +e.target.value; sel = null; render() });
 $('menos').addEventListener('click', () => { if (st.meses > 1) { st.meses--; if (sel >= st.meses) sel = null; controles(); render() } });
 $('mais').addEventListener('click', () => { if (st.meses < 60) { st.meses++; const k = st.inicio + st.meses - 1; st.orc.forEach(p => p.linhas.forEach(l => { if (l.v[k] == null && +l.v[k - 1]) l.v[k] = l.v[k - 1] })); controles(); render() } });
-const pick = e => { const t = e.target.closest('[data-i]'); if (!t) return; sel = +t.dataset.i; render() };
+const pick = e => { const t = e.target.closest('[data-i]'); if (!t) return; sel = sel === +t.dataset.i ? null : +t.dataset.i; render() };
 $('graf').addEventListener('click', pick);
 $('tab').addEventListener('click', pick);
 

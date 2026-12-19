@@ -37,6 +37,7 @@ button.pri{background:var(--g);color:var(--bg);border-color:var(--g);font-weight
 .per{display:flex;align-items:center;gap:6px}
 .per button{min-width:44px;padding:8px}
 .sp{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-end}
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:6px}
 .key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 svg.chart{width:100%;display:block;touch-action:manipulation}
@@ -106,9 +107,7 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:6px}
   <label>Caixa inicial (R$)<input type="number" id="ini" step="10000" style="width:150px"></label>
   <label>Período<span class="per"><select id="inicio"></select><button type="button" id="menos" aria-label="Tirar um mês">−</button><b id="nMes"></b><button type="button" id="mais" aria-label="Incluir um mês">+</button></span></label>
   <span class="sp"></span>
-  <button type="button" data-ed="orc">Orçamentos</button>
-  <button type="button" data-ed="rec">Receitas</button>
-  <button type="button" id="abrePrec">Preços de venda</button>
+  <span class="btns"><button type="button" data-ed="orc">Orçamentos</button><button type="button" data-ed="rec">Receitas</button><button type="button" id="abrePrec">Preços de venda</button></span>
  </div>
  <div class="key"><span><i style="background:var(--in)"></i>Entradas</span><span><i style="background:var(--out)"></i>Saídas</span><span><i style="background:var(--g);height:3px"></i>Saldo acumulado</span><span><i style="background:var(--acc);height:3px"></i>Aporte necessário</span></div>
  <svg class="chart" id="graf" height="400" role="img" aria-label="Entradas, saídas e saldo acumulado mês a mês"></svg>

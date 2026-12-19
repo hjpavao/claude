@@ -165,11 +165,12 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const PRECOS0 = () => [{ id: 'p1', d: 'Novilhas vazias', p: 4913 }, { id: 'p2', d: 'Vacas de descarte', p: 5577 }, { id: 'p3', d: 'Touros', p: 12500 }, { id: 'p4', d: 'Garrotes (boi gordo)', p: 7748 }];
 const BASE = 725000;
 const range = (a, b, v) => { const o = {}; for (let k = a; k <= b; k++) o[k] = v; return o };
-// Inttegra Safra 25/26 · ciclo completo · desembolso R$/cab/mês × rebanho médio jan/27–jun/28 (9.732 cab.), valor fixo
-const INTT = [['o2', 'Inttegra · Top indicadores', 716000], ['o3', 'Inttegra · Top rentáveis', 990000], ['o4', 'Inttegra · Média', 1239000]];
-const INTTo = ([id, nome, v]) => ({ id, nome, linhas: [{ id: id + 'l', d: 'Desembolso (média do rebanho)', v: range(K(2027, 1), K(2028, 6), v) }] });
+// Inttegra Safra 25/26 · ciclo completo · desembolso R$/cab/mês × rebanho projetado de cada mês (ciclo completo)
+const REB = [8758, 8758, 8758, 8758, 8758, 8094, 8094, 8094, 8447, 10537, 11397, 11397, 11281, 11281, 11281, 10533, 10533, 10420];
+const INTT = [['o2', 'Inttegra · Top indicadores', 73.57], ['o3', 'Inttegra · Top rentáveis', 101.73], ['o4', 'Inttegra · Média', 127.32]];
+const INTTo = ([id, nome, c]) => { const v = {}; REB.forEach((n, i) => v[K(2027, 1) + i] = Math.round(n * c)); return { id, nome, linhas: [{ id: id + 'l', d: 'Desembolso R$ ' + c.toFixed(2).replace('.', ',') + '/cab × rebanho do mês', v }] } };
 const EXEMPLO = () => ({
- v: 2, base: BASE, intt: 1, ini: 0, inicio: K(2027, 1), meses: 18,
+ v: 2, base: BASE, intt: 2, ini: 0, inicio: K(2027, 1), meses: 18,
  precos: PRECOS0(),
  orc: [{ id: 'o1', nome: 'Orçamento base', linhas: [{ id: 'l1', d: 'Custeio da fazenda', v: range(K(2027, 1), K(2028, 6), BASE) }] }].concat(INTT.map(INTTo)),
  rec: [{ id: 'r1', nome: 'Vendas base', linhas: [
@@ -366,7 +367,7 @@ const start = d => {
  if (st) st.rec.forEach(x => { if (x.id === 'r1' && x.nome === 'Vendas previstas') x.nome = 'Vendas base' });
  if (st && st.base !== BASE) { const o = st.orc.find(x => x.id === 'o1'), l = o && o.linhas.find(x => x.id === 'l1'); if (l) Object.assign(l.v, range(K(2027, 1), K(2028, 6), BASE)); st.base = BASE }
  if (!st) st = EXEMPLO();
- if (!st.intt) { INTT.forEach(x => { if (!st.orc.some(o => o.id === x[0])) st.orc.push(INTTo(x)) }); st.intt = 1 }
+ if (st.intt !== 2) { INTT.forEach(x => { const n = INTTo(x), i = st.orc.findIndex(o => o.id === x[0]); if (i < 0) st.orc.push(n); else st.orc[i] = n }); st.intt = 2 }
  controles(); render();
  new ResizeObserver(() => graf(calc())).observe($('graf'));
 };

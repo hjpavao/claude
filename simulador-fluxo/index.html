@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de fluxo de caixa</title>
+<meta name="claude:search" content="Simulador de fluxo de caixa mensal que funciona como uma planilha visual. A pessoa cria vários orçamentos de despesas e planos de receitas mês a mês, escolhe qual considerar e o gráfico de entradas, saídas e saldo acumulado muda na hora. Mostra o aporte necessário para o caixa não ficar negativo, o mês de pico e o saldo final.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1712);--ink:light-dark(#10261c,#e6efe9);--mut:light-dark(#5b6d63,#9fb3a7);--line:light-dark(#dde5e0,#24352c);--soft:light-dark(#f1f5f2,#13221a);
+--g:light-dark(#1d4d38,#7cc49a);--in:light-dark(#5fa57b,#5fa57b);--out:light-dark(#c98b5e,#c98b5e);--hd:#163a2c;--acc:light-dark(#d9531e,#ff8a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0;font-weight:600}
+h1{font-size:clamp(30px,4.4vw,46px)}
+h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:12px}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--hd);color:#f2f7f4}
+header p{color:#c6d8ce;margin:8px 0 0;max-width:70ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:24px}
+.fig{background:rgba(255,255,255,.07);padding:14px 18px}
+.fig small{display:block;color:#a9c4b5;font-size:14px}
+.fig strong{display:block;font-family:Outfit,sans-serif;font-size:clamp(22px,2.8vw,32px);font-weight:600;color:#fff;margin:2px 0}
+.fig span{font-size:13px;color:#a9c4b5}
+.fig.main{background:#d9531e}.fig.main small,.fig.main span{color:#ffe3d4}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px}
+select,input,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px}
+button{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--g)}
+button.pri{background:var(--g);color:var(--bg);border-color:var(--g);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.per{display:flex;align-items:center;gap:6px}
+.per button{min-width:44px;padding:8px}
+.sp{flex:1}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin-bottom:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+svg.chart{width:100%;display:block;touch-action:manipulation}
+svg text{font:12px Inter,sans-serif;fill:var(--mut)}
+svg .grid{stroke:var(--line)}
+svg .sel{fill:var(--soft)}
+svg rect.hit{fill:transparent;cursor:pointer}
+.det{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--soft);border-radius:10px;padding:12px 16px;margin-top:8px}
+.det div small{display:block;font-size:13px;color:var(--mut)}
+.det div b{font-family:Outfit,sans-serif;font-size:20px;font-weight:600}
+.det .itens{grid-column:1/-1;font-size:14px;color:var(--mut);margin-top:6px}
+.neg{color:var(--acc)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tbody tr.on{background:var(--soft)}
+dialog{border:0;border-radius:14px;padding:0;width:min(1200px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,25,18,.55)}
+.dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.dh h2{margin:0;flex:1}
+.db{padding:16px 20px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button[aria-pressed=true]{background:var(--g);color:var(--bg);border-color:var(--g)}
+.pl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+.pl label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px;flex:1 1 240px}
+.grid-ed td,.grid-ed th{padding:4px}
+.grid-ed td:first-child,.grid-ed th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.grid-ed input{width:88px;text-align:right;min-height:38px;padding:6px 8px}
+.grid-ed td:first-child input{width:200px;text-align:left}
+.grid-ed .x{min-height:38px;min-width:38px;padding:4px 8px;margin-left:4px}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.det{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <h1>Simulador de fluxo de caixa</h1>
+ <p>Escolha um orçamento de despesas e um plano de receitas. O saldo acumulado e o aporte necessário mudam na hora, como numa planilha.</p>
+ <div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+ <div class="bar">
+  <label>Orçamento<select id="selOrc"></select></label>
+  <label>Receitas<select id="selRec"></select></label>
+  <label>Caixa inicial (R$)<input type="number" id="ini" step="10000" style="width:150px"></label>
+  <label>Período<span class="per"><select id="inicio"></select><button type="button" id="menos" aria-label="Tirar um mês">−</button><b id="nMes"></b><button type="button" id="mais" aria-label="Incluir um mês">+</button></span></label>
+  <span class="sp"></span>
+  <button type="button" data-ed="orc">Orçamentos</button>
+  <button type="button" data-ed="rec">Receitas</button>
+ </div>
+ <div class="key"><span><i style="background:var(--in)"></i>Entradas</span><span><i style="background:var(--out)"></i>Saídas</span><span><i style="background:var(--g);height:3px"></i>Saldo acumulado</span><span><i style="background:var(--acc);height:3px"></i>Aporte necessário</span></div>
+ <svg class="chart" id="graf" height="400" role="img" aria-label="Entradas, saídas e saldo acumulado mês a mês"></svg>
+ <div class="det" id="det" aria-live="polite"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>Resumo mês a mês</h2>
+ <div class="scroll"><table id="tab"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Resultado do mês</th><th>Saldo acumulado</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+ <p class="note">Valores em reais. O aporte necessário é o quanto o caixa fica negativo no pior mês: com esse valor de caixa inicial, o saldo não fica negativo em nenhum mês.</p>
+</div></section>
+
+<dialog id="dlg" aria-labelledby="dlgT">
+ <div class="dh"><h2 id="dlgT"></h2><button type="button" class="pri" id="fechar">Fechar</button></div>
+ <div class="db">
+  <div class="tabs" id="tabs"></div>
+  <div class="pl">
+   <label>Nome<input type="text" id="nome"></label>
+   <button type="button" id="novo">Novo</button>
+   <button type="button" id="dup">Duplicar</button>
+   <button type="button" id="del">Excluir</button>
+  </div>
+  <div class="scroll"><table class="grid-ed" id="ed"></table></div>
+  <div class="pl" style="margin-top:12px"><button type="button" id="linha">+ Linha</button><span class="sp"></span><button type="button" id="exemplo">Restaurar exemplo</button></div>
+  <p class="note">Valores em R$ mil. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
+ </div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const MN = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const lab = k => MN[k % 12] + '/' + String(Math.floor(k / 12) % 100).padStart(2, '0');
+const K = (y, m) => y * 12 + m - 1;
+const nf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const n1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rs = v => (v < 0 ? '−' : '') + 'R$ ' + nf.format(Math.abs(Math.round(v)));
+const mi = v => (v < 0 ? '−' : '') + 'R$ ' + n1.format(Math.abs(v) / 1e6) + ' mi';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+const range = (a, b, v) => { const o = {}; for (let k = a; k <= b; k++) o[k] = v; return o };
+const EXEMPLO = () => ({
+ v: 1, ini: 0, inicio: K(2027, 1), meses: 18,
+ orc: [{ id: 'o1', nome: 'Orçamento base', linhas: [{ id: 'l1', d: 'Custeio da fazenda', v: { ...range(K(2027, 1), K(2027, 6), 720000), ...range(K(2027, 7), K(2028, 6), 750000) } }] }],
+ rec: [{ id: 'r1', nome: 'Vendas previstas', linhas: [
+  { id: 'a1', d: 'Novilhas vazias', v: { [K(2027, 6)]: 2947727, [K(2028, 6)]: 253963 } },
+  { id: 'a2', d: 'Vacas de descarte', v: { [K(2027, 9)]: 2838461 } },
+  { id: 'a3', d: 'Touros', v: { [K(2028, 4)]: 750000 } },
+  { id: 'a4', d: 'Garrotes (boi gordo)', v: { [K(2028, 4)]: 5330363 } }] }],
+ selOrc: 'o1', selRec: 'r1'
+});
+const KEY = 'fc-sim-1';
+let st, sel = null, edKind = 'orc', edId = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)) } catch (e) {} };
+const months = () => Array.from({ length: st.meses }, (_, i) => st.inicio + i);
+const plan = (kind, id) => st[kind].find(p => p.id === id) || st[kind][0];
+const soma = (p, k) => p ? p.linhas.reduce((t, l) => t + (+l.v[k] || 0), 0) : 0;
+
+function calc() {
+ const o = plan('orc', st.selOrc), r = plan('rec', st.selRec);
+ let s = +st.ini || 0;
+ const rows = months().map(k => { const e = soma(r, k), d = soma(o, k); s += e - d; return { k, e, d, res: e - d, s } });
+ const min = rows.reduce((a, x) => x.s < a.s ? x : a, rows[0] || { s: 0 });
+ return { rows, o, r, min, aporte: Math.max(0, -(min ? min.s : 0)), fim: rows.length ? rows.at(-1).s : 0,
+  E: rows.reduce((t, x) => t + x.e, 0), D: rows.reduce((t, x) => t + x.d, 0), neg: rows.filter(x => x.s < 0).length };
+}
+
+function figs(c) {
+ const F = [
+  ['main', 'Aporte necessário', c.aporte ? mi(c.aporte) : 'R$ 0', c.aporte ? 'pior mês: ' + lab(c.min.k) : 'o caixa não fica negativo'],
+  ['', 'Saldo final', mi(c.fim), c.rows.length ? 'em ' + lab(c.rows.at(-1).k) : ''],
+  ['', 'Entradas', mi(c.E), 'no período'],
+  ['', 'Saídas', mi(c.D), c.neg + (c.neg === 1 ? ' mês' : ' meses') + ' com saldo negativo']];
+ $('figs').innerHTML = F.map(([cl, a, b, d]) => `<div class="fig ${cl}"><small>${a}</small><strong>${b}</strong><span>${esc(d)}</span></div>`).join('');
+}
+
+function ticks(lo, hi) {
+ const span = hi - lo || 1, raw = span / 6, p = 10 ** Math.floor(Math.log10(raw)), st2 = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw);
+ const a = Math.floor(lo / st2) * st2, b = Math.ceil(hi / st2) * st2, t = [];
+ for (let v = a; v <= b + st2 / 2; v += st2) t.push(v);
+ return { lo: a, hi: b, t };
+}
+
+function graf(c) {
+ const svg = $('graf'), W = svg.clientWidth || 800, H = +svg.getAttribute('height'), pd = { l: 64, r: 16, t: 26, b: 30 }, R = c.rows, n = R.length || 1;
+ const vals = R.flatMap(x => [x.e, -x.d, x.s]).concat(0, +st.ini || 0);
+ const y = ticks(Math.min(...vals) * 1.08, Math.max(...vals) * 1.12), bw = (W - pd.l - pd.r) / n;
+ const Y = v => pd.t + (H - pd.t - pd.b) * (1 - (v - y.lo) / (y.hi - y.lo)), X = i => pd.l + bw * (i + .5);
+ let s = y.t.map(v => `<line class="grid" x1="${pd.l}" x2="${W - pd.r}" y1="${Y(v)}" y2="${Y(v)}" ${v === 0 ? 'style="stroke:var(--mut)"' : ''}/><text x="${pd.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v === 0 ? '0' : n1.format(v / 1e6).replace(/,00$/, '') + ' mi'}</text>`).join('');
+ if (sel != null && R[sel]) s += `<rect class="sel" x="${pd.l + bw * sel}" width="${bw}" y="${pd.t}" height="${H - pd.t - pd.b}"/>`;
+ const hw = Math.min(bw * .34, 26), step = Math.ceil(n / Math.max(1, Math.floor((W - pd.l) / 56)));
+ R.forEach((x, i) => {
+  if (x.e > 0) s += `<rect x="${X(i) - hw}" width="${hw}" y="${Y(x.e)}" height="${Y(0) - Y(x.e)}" fill="var(--in)" rx="2"/>`;
+  if (x.d > 0) s += `<rect x="${X(i)}" width="${hw}" y="${Y(0)}" height="${Y(-x.d) - Y(0)}" fill="var(--out)" rx="2"/>`;
+  if (x.e >= 1e6) s += `<text x="${X(i)}" y="${Y(x.e) - 6}" text-anchor="middle" style="fill:var(--ink)">${n1.format(x.e / 1e6)}</text>`;
+  if (i % step === 0) s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${lab(x.k)}</text>`;
+ });
+ if (c.aporte > 0) { const ya = Y(c.min.s); s += `<line x1="${pd.l}" x2="${W - pd.r}" y1="${ya}" y2="${ya}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W - pd.r}" y="${ya + 16}" text-anchor="end" style="fill:var(--acc);font-weight:600">Aporte necessário ${mi(c.aporte)}</text>` }
+ if (R.length) s += `<polyline fill="none" stroke="var(--g)" stroke-width="3" points="${R.map((x, i) => X(i) + ',' + Y(x.s)).join(' ')}"/>` + R.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.s)}" r="${x.s < 0 ? 4.5 : 3}" fill="${x.s < 0 ? 'var(--acc)' : 'var(--g)'}"/>`).join('');
+ s += R.map((x, i) => `<rect class="hit" data-i="${i}" x="${pd.l + bw * i}" width="${bw}" y="${pd.t}" height="${H - pd.t - pd.b}"><title>${lab(x.k)}</title></rect>`).join('');
+ svg.innerHTML = s;
+}
+
+function det(c) {
+ const i = sel != null && c.rows[sel] ? sel : c.rows.indexOf(c.min), x = c.rows[i];
+ if (!x) { $('det').innerHTML = ''; return }
+ const it = (p, sg) => p ? p.linhas.filter(l => +l.v[x.k]).map(l => esc(l.d) + ' ' + sg + rs(+l.v[x.k]).replace('R$ ', 'R$ ')).join(' · ') : '';
+ const a = it(c.r, ''), b = it(c.o, '−');
+ $('det').innerHTML = [['Mês', lab(x.k)], ['Entradas', rs(x.e)], ['Saídas', rs(-x.d)], ['Resultado do mês', rs(x.res), x.res < 0], ['Saldo acumulado', rs(x.s), x.s < 0]]
+  .map(([l, v, ng]) => `<div><small>${l}</small><b class="${ng ? 'neg' : ''}">${v}</b></div>`).join('') + `<div class="itens">${[a, b].filter(Boolean).join(' · ') || 'Sem lançamentos neste mês.'}</div>`;
+}
+
+function tab(c) {
+ $('tab').tBodies[0].innerHTML = c.rows.map((x, i) => `<tr data-i="${i}" class="${i === sel ? 'on' : ''}"><td>${lab(x.k)}</td><td>${rs(x.e)}</td><td>${rs(-x.d)}</td><td class="${x.res < 0 ? 'neg' : ''}">${rs(x.res)}</td><td class="${x.s < 0 ? 'neg' : ''}">${rs(x.s)}</td></tr>`).join('');
+ $('tab').tFoot.innerHTML = `<tr class="tot"><td>Total</td><td>${rs(c.E)}</td><td>${rs(-c.D)}</td><td>${rs(c.E - c.D)}</td><td class="${c.fim < 0 ? 'neg' : ''}">${rs(c.fim)}</td></tr>`;
+}
+
+function controles() {
+ $('selOrc').innerHTML = st.orc.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+ $('selRec').innerHTML = st.rec.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+ $('selOrc').value = plan('orc', st.selOrc).id; $('selRec').value = plan('rec', st.selRec).id;
+ const ops = []; for (let k = K(2026, 1); k <= K(2030, 12); k++) ops.push(`<option value="${k}">${lab(k)}</option>`);
+ $('inicio').innerHTML = ops.join(''); $('inicio').value = st.inicio;
+ $('nMes').textContent = st.meses + ' meses'; $('ini').value = st.ini;
+}
+
+function render() { const c = calc(); figs(c); graf(c); det(c); tab(c); save() }
+
+// ---- editor
+const edPlan = () => plan(edKind, edId);
+function editor() {
+ const L = st[edKind], p = edPlan(); edId = p.id;
+ $('dlgT').textContent = edKind === 'orc' ? 'Orçamentos de despesas' : 'Planos de receitas';
+ $('tabs').innerHTML = L.map(x => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === p.id}">${esc(x.nome)}</button>`).join('');
+ $('nome').value = p.nome; $('del').disabled = L.length < 2;
+ const M = months();
+ const head = `<thead><tr><th>Linha</th>${M.map(k => `<th>${lab(k)}</th>`).join('')}<th>Total</th></tr></thead>`;
+ const body = p.linhas.map(l => `<tr data-l="${l.id}"><td><input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição"><button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="number" step="any" id="v_${l.id}_${k}" data-k="${k}" value="${l.v[k] ? +(l.v[k] / 1000).toFixed(1) : ''}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0) / 1000)}</td></tr>`).join('');
+ const foot = `<tfoot><tr class="tot"><td>Total</td>${M.map(k => `<td data-tk="${k}">${nf.format(soma(p, k) / 1000)}</td>`).join('')}<td data-tt>${nf.format(M.reduce((t, k) => t + soma(p, k), 0) / 1000)}</td></tr></tfoot>`;
+ $('ed').innerHTML = head + `<tbody>${body}</tbody>` + foot;
+}
+function totaisEd() {
+ const p = edPlan(), M = months();
+ p.linhas.forEach(l => { const td = $('ed').querySelector(`[data-t="${l.id}"]`); if (td) td.textContent = nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0) / 1000) });
+ M.forEach(k => { const td = $('ed').querySelector(`[data-tk="${k}"]`); if (td) td.textContent = nf.format(soma(p, k) / 1000) });
+ $('ed').querySelector('[data-tt]').textContent = nf.format(M.reduce((t, k) => t + soma(p, k), 0) / 1000);
+}
+const abrir = kind => { edKind = kind; edId = kind === 'orc' ? st.selOrc : st.selRec; editor(); $('dlg').showModal() };
+
+document.querySelectorAll('[data-ed]').forEach(b => b.addEventListener('click', () => abrir(b.dataset.ed)));
+$('fechar').addEventListener('click', () => $('dlg').close());
+$('dlg').addEventListener('close', () => { controles(); render() });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; edId = b.dataset.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
+$('nome').addEventListener('input', e => { edPlan().nome = e.target.value || 'Sem nome'; const b = $('tabs').querySelector(`[data-id="${edId}"]`); if (b) b.textContent = edPlan().nome; save() });
+$('novo').addEventListener('click', () => { const p = { id: uid(), nome: (edKind === 'orc' ? 'Orçamento ' : 'Receitas ') + (st[edKind].length + 1), linhas: [{ id: uid(), d: edKind === 'orc' ? 'Custeio' : 'Vendas', v: {} }] }; st[edKind].push(p); edId = p.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = p.id; editor(); render() });
+$('dup').addEventListener('click', () => { const o = edPlan(), p = { id: uid(), nome: o.nome + ' (cópia)', linhas: o.linhas.map(l => ({ id: uid(), d: l.d, v: { ...l.v } })) }; st[edKind].push(p); edId = p.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = p.id; editor(); render() });
+$('del').addEventListener('click', () => { const L = st[edKind]; if (L.length < 2) return; st[edKind] = L.filter(p => p.id !== edId); edId = st[edKind][0].id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
+$('linha').addEventListener('click', () => { edPlan().linhas.push({ id: uid(), d: 'Nova linha', v: {} }); editor(); render() });
+$('exemplo').addEventListener('click', () => { const ex = EXEMPLO(); st[edKind] = st[edKind].filter(p => !ex[edKind].some(q => q.id === p.id)).concat([]); st[edKind].unshift(...ex[edKind]); edId = ex[edKind][0].id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
+$('ed').addEventListener('input', e => {
+ const t = e.target, tr = t.closest('tr[data-l]'); if (!tr) return; const l = edPlan().linhas.find(x => x.id === tr.dataset.l); if (!l) return;
+ if (t.type === 'text') { l.d = t.value; save(); return }
+ const v = parseFloat(String(t.value).replace(',', '.')); if (isNaN(v) || v === 0) delete l.v[t.dataset.k]; else l.v[t.dataset.k] = Math.round(v * 1000);
+ totaisEd(); render();
+});
+$('ed').addEventListener('click', e => {
+ const f = e.target.closest('[data-fill]'), r = e.target.closest('[data-rm]'), p = edPlan();
+ if (f) { const l = p.linhas.find(x => x.id === f.dataset.fill), M = months(), v = +l.v[M[0]] || 0; M.forEach(k => { if (v) l.v[k] = v; else delete l.v[k] }); editor(); render() }
+ if (r) { p.linhas = p.linhas.filter(x => x.id !== r.dataset.rm); editor(); render() }
+});
+
+// ---- page controls
+$('selOrc').addEventListener('change', e => { st.selOrc = e.target.value; render() });
+$('selRec').addEventListener('change', e => { st.selRec = e.target.value; render() });
+$('ini').addEventListener('input', e => { st.ini = +e.target.value || 0; render() });
+$('inicio').addEventListener('change', e => { st.inicio = +e.target.value; sel = null; render() });
+$('menos').addEventListener('click', () => { if (st.meses > 1) { st.meses--; if (sel >= st.meses) sel = null; controles(); render() } });
+$('mais').addEventListener('click', () => { if (st.meses < 60) { st.meses++; const k = st.inicio + st.meses - 1; st.orc.forEach(p => p.linhas.forEach(l => { if (l.v[k] == null && +l.v[k - 1]) l.v[k] = l.v[k - 1] })); controles(); render() } });
+const pick = e => { const t = e.target.closest('[data-i]'); if (!t) return; sel = +t.dataset.i; render() };
+$('graf').addEventListener('click', pick);
+$('tab').addEventListener('click', pick);
+
+const start = d => {
+ st = d && d.v === 1 ? d : null;
+ if (!st) { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 1) st = x } catch (e) {} }
+ if (!st) st = EXEMPLO();
+ controles(); render();
+ new ResizeObserver(() => graf(calc())).observe($('graf'));
+};
+window.claude?.hot?.snapshot?.(() => st);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

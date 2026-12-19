@@ -71,6 +71,21 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
 .grid-ed td:first-child input{width:200px;text-align:left}
 .grid-ed .x{min-height:38px;min-width:38px;padding:4px 8px;margin-left:4px}
 .note{font-size:13px;color:var(--mut);margin-top:10px}
+details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--line);margin-bottom:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary h2{margin:0}
+details>summary::after{content:'';width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin-top:-4px}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:6px}
+.vend{display:grid;gap:8px}
+.vh,.vr{display:grid;grid-template-columns:90px minmax(0,1.3fr) minmax(0,2fr);align-items:center;gap:12px;padding:0 16px}
+.vh{font-size:13px;color:var(--mut)}
+.vr{background:var(--soft);border-radius:8px;min-height:52px}
+.vr .m{font-weight:600;color:var(--g)}
+.vr .b{display:flex;align-items:center;gap:10px}
+.vr .b i{display:block;height:22px;background:var(--g);border-radius:2px;flex:0 1 auto;min-width:2px}
+.vr .b b{font-family:Outfit,sans-serif;font-size:17px;white-space:nowrap}
+.vr.t{background:var(--g);color:var(--bg);min-height:58px}.vr.t .m,.vr.t b{color:var(--bg)}
+@media(max-width:600px){.vh,.vr{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 10px}.vr .b b{font-size:15px}}
 @media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.det{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -98,9 +113,12 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
- <h2>Resumo mês a mês</h2>
+ <details id="resumo"><summary><h2>Resumo mês a mês</h2></summary>
  <div class="scroll"><table id="tab"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Resultado do mês</th><th>Saldo acumulado</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
  <p class="note">Valores em R$ milhões; clique num mês para ver os valores exatos em reais. O aporte necessário é o quanto o caixa fica negativo no pior mês: com esse valor de caixa inicial, o saldo não fica negativo em nenhum mês.</p>
+ </details>
+ <h2 style="margin-top:28px" id="vT">Vendas previstas</h2>
+ <div class="vend" id="vend"></div>
 </div></section>
 
 <dialog id="dlg" aria-labelledby="dlgT">
@@ -218,7 +236,16 @@ function controles() {
  $('nMes').textContent = st.meses + ' meses'; $('ini').value = st.ini;
 }
 
-function render() { const c = calc(); figs(c); graf(c); det(c); tab(c); save() }
+function vend(c) {
+ const R = [];
+ if (c.r) c.r.linhas.forEach(l => months().forEach(k => { const v = +l.v[k]; if (v) R.push({ k, d: l.d, v }) }));
+ R.sort((a, b) => a.k - b.k);
+ const mx = Math.max(1, ...R.map(x => x.v)), tot = R.reduce((t, x) => t + x.v, 0);
+ $('vT').textContent = 'Vendas · ' + (c.r ? c.r.nome : '');
+ $('vend').innerHTML = R.length ? `<div class="vh"><span>Mês</span><span>Venda</span><span>Receita</span></div>` + R.map(x => `<div class="vr"><span class="m">${lab(x.k)}</span><span>${esc(x.d)}</span><span class="b"><i style="width:${Math.max(1, 70 * x.v / mx)}%"></i><b>${mi(x.v)}</b></span></div>`).join('') +
+  `<div class="vr t"><span class="m">Total</span><span>${c.rows.length ? lab(c.rows[0].k) + ' a ' + lab(c.rows.at(-1).k) : ''}</span><span class="b"><b>${mi(tot)}</b></span></div>` : '<p class="note">Nenhuma venda lançada no período.</p>';
+}
+function render() { const c = calc(); figs(c); graf(c); det(c); tab(c); vend(c); save() }
 
 // ---- editor
 const edPlan = () => plan(edKind, edId);

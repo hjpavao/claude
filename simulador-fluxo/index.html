@@ -115,7 +115,7 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
   </div>
   <div class="scroll"><table class="grid-ed" id="ed"></table></div>
   <div class="pl" style="margin-top:12px"><button type="button" id="linha">+ Linha</button><span class="sp"></span><button type="button" id="exemplo">Restaurar exemplo</button></div>
-  <p class="note">Valores em R$ mil. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
+  <p class="note">A tabela mostra os valores em R$ mil para caber na tela. Ao clicar numa célula, digite o valor em reais, por exemplo 750000 ou 750.000. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
  </div>
 </dialog>
 
@@ -222,6 +222,9 @@ function render() { const c = calc(); figs(c); graf(c); det(c); tab(c); save() }
 
 // ---- editor
 const edPlan = () => plan(edKind, edId);
+const m1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+const mil = v => v ? m1.format(v / 1000) : '';
+const lerReais = t => { const x = String(t).trim().replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.'); return x === '' ? 0 : parseFloat(x) };
 function editor() {
  const L = st[edKind], p = edPlan(); edId = p.id;
  $('dlgT').textContent = edKind === 'orc' ? 'Orçamentos de despesas' : 'Planos de receitas';
@@ -229,7 +232,7 @@ function editor() {
  $('nome').value = p.nome; $('del').disabled = L.length < 2;
  const M = months();
  const head = `<thead><tr><th>Linha</th>${M.map(k => `<th>${lab(k)}</th>`).join('')}<th>Total</th></tr></thead>`;
- const body = p.linhas.map(l => `<tr data-l="${l.id}"><td><input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição"><button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="number" step="any" id="v_${l.id}_${k}" data-k="${k}" value="${l.v[k] ? +(l.v[k] / 1000).toFixed(1) : ''}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0) / 1000)}</td></tr>`).join('');
+ const body = p.linhas.map(l => `<tr data-l="${l.id}"><td><input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição"><button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="text" inputmode="decimal" class="val" id="v_${l.id}_${k}" data-k="${k}" value="${mil(l.v[k])}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0) / 1000)}</td></tr>`).join('');
  const foot = `<tfoot><tr class="tot"><td>Total</td>${M.map(k => `<td data-tk="${k}">${nf.format(soma(p, k) / 1000)}</td>`).join('')}<td data-tt>${nf.format(M.reduce((t, k) => t + soma(p, k), 0) / 1000)}</td></tr></tfoot>`;
  $('ed').innerHTML = head + `<tbody>${body}</tbody>` + foot;
 }
@@ -253,10 +256,12 @@ $('linha').addEventListener('click', () => { edPlan().linhas.push({ id: uid(), d
 $('exemplo').addEventListener('click', () => { const ex = EXEMPLO(); st[edKind] = st[edKind].filter(p => !ex[edKind].some(q => q.id === p.id)).concat([]); st[edKind].unshift(...ex[edKind]); edId = ex[edKind][0].id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
 $('ed').addEventListener('input', e => {
  const t = e.target, tr = t.closest('tr[data-l]'); if (!tr) return; const l = edPlan().linhas.find(x => x.id === tr.dataset.l); if (!l) return;
- if (t.type === 'text') { l.d = t.value; save(); return }
- const v = parseFloat(String(t.value).replace(',', '.')); if (isNaN(v) || v === 0) delete l.v[t.dataset.k]; else l.v[t.dataset.k] = Math.round(v * 1000);
+ if (!t.classList.contains('val')) { l.d = t.value; save(); return }
+ const v = lerReais(t.value); if (isNaN(v) || v === 0) delete l.v[t.dataset.k]; else l.v[t.dataset.k] = Math.round(v);
  totaisEd(); render();
 });
+$('ed').addEventListener('focusin', e => { const t = e.target; if (!t.classList.contains('val')) return; const l = edPlan().linhas.find(x => x.id === t.closest('tr').dataset.l); const v = l && +l.v[t.dataset.k]; t.value = v ? nf.format(v) : ''; t.select() });
+$('ed').addEventListener('focusout', e => { const t = e.target; if (!t.classList.contains('val')) return; const l = edPlan().linhas.find(x => x.id === t.closest('tr').dataset.l); t.value = l ? mil(+l.v[t.dataset.k]) : '' });
 $('ed').addEventListener('click', e => {
  const f = e.target.closest('[data-fill]'), r = e.target.closest('[data-rm]'), p = edPlan();
  if (f) { const l = p.linhas.find(x => x.id === f.dataset.fill), M = months(), v = +l.v[M[0]] || 0; M.forEach(k => { if (v) l.v[k] = v; else delete l.v[k] }); editor(); render() }

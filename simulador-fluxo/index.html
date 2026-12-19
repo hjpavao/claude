@@ -56,7 +56,7 @@ th{font-size:13px;color:var(--mut);font-weight:500}
 th:first-child,td:first-child{text-align:left}
 tr.tot td{font-weight:600;border-top:2px solid var(--ink)}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}tbody tr.on{background:var(--soft)}
-dialog{border:0;border-radius:14px;padding:0;width:min(1200px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog{border:0;border-radius:14px;padding:0;width:min(1600px,98vw);max-height:92vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(10,25,18,.55)}
 .dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
 .dh h2{margin:0;flex:1}
@@ -67,7 +67,7 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
 .pl label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px;flex:1 1 240px}
 .grid-ed td,.grid-ed th{padding:4px}
 .grid-ed td:first-child,.grid-ed th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
-.grid-ed input{width:88px;text-align:right;min-height:38px;padding:6px 8px}
+.grid-ed input{width:118px;text-align:right;min-height:38px;padding:6px 8px}
 .grid-ed td:first-child input{width:200px;text-align:left}
 .grid-ed .x{min-height:38px;min-width:38px;padding:4px 8px;margin-left:4px}
 .note{font-size:13px;color:var(--mut);margin-top:10px}
@@ -100,7 +100,7 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
 <section class="band" style="padding-top:0"><div class="wrap">
  <h2>Resumo mês a mês</h2>
  <div class="scroll"><table id="tab"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Resultado do mês</th><th>Saldo acumulado</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
- <p class="note">Valores em reais. O aporte necessário é o quanto o caixa fica negativo no pior mês: com esse valor de caixa inicial, o saldo não fica negativo em nenhum mês.</p>
+ <p class="note">Valores em R$ milhões; clique num mês para ver os valores exatos em reais. O aporte necessário é o quanto o caixa fica negativo no pior mês: com esse valor de caixa inicial, o saldo não fica negativo em nenhum mês.</p>
 </div></section>
 
 <dialog id="dlg" aria-labelledby="dlgT">
@@ -115,7 +115,7 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
   </div>
   <div class="scroll"><table class="grid-ed" id="ed"></table></div>
   <div class="pl" style="margin-top:12px"><button type="button" id="linha">+ Linha</button><span class="sp"></span><button type="button" id="exemplo">Restaurar exemplo</button></div>
-  <p class="note">A tabela mostra os valores em R$ mil para caber na tela. Ao clicar numa célula, digite o valor em reais, por exemplo 750000 ou 750.000. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
+  <p class="note">Digite os valores em reais, por exemplo 750000 ou 750.000. Os totais aparecem em R$ milhões. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
  </div>
 </dialog>
 
@@ -205,8 +205,8 @@ function det(c) {
 }
 
 function tab(c) {
- $('tab').tBodies[0].innerHTML = c.rows.map((x, i) => `<tr data-i="${i}" class="${i === sel ? 'on' : ''}"><td>${lab(x.k)}</td><td>${rs(x.e)}</td><td>${rs(-x.d)}</td><td class="${x.res < 0 ? 'neg' : ''}">${rs(x.res)}</td><td class="${x.s < 0 ? 'neg' : ''}">${rs(x.s)}</td></tr>`).join('');
- $('tab').tFoot.innerHTML = `<tr class="tot"><td>Total</td><td>${rs(c.E)}</td><td>${rs(-c.D)}</td><td>${rs(c.E - c.D)}</td><td class="${c.fim < 0 ? 'neg' : ''}">${rs(c.fim)}</td></tr>`;
+ $('tab').tBodies[0].innerHTML = c.rows.map((x, i) => `<tr data-i="${i}" class="${i === sel ? 'on' : ''}"><td>${lab(x.k)}</td><td>${mi(x.e)}</td><td>${mi(-x.d)}</td><td class="${x.res < 0 ? 'neg' : ''}">${mi(x.res)}</td><td class="${x.s < 0 ? 'neg' : ''}">${mi(x.s)}</td></tr>`).join('');
+ $('tab').tFoot.innerHTML = `<tr class="tot"><td>Total</td><td>${mi(c.E)}</td><td>${mi(-c.D)}</td><td>${mi(c.E - c.D)}</td><td class="${c.fim < 0 ? 'neg' : ''}">${mi(c.fim)}</td></tr>`;
 }
 
 function controles() {
@@ -223,7 +223,8 @@ function render() { const c = calc(); figs(c); graf(c); det(c); tab(c); save() }
 // ---- editor
 const edPlan = () => plan(edKind, edId);
 const m1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
-const mil = v => v ? m1.format(v / 1000) : '';
+const mil = v => v ? nf.format(v) : '';
+const mc = v => v ? n1.format(v / 1e6) + ' mi' : '–';
 const lerReais = t => { const x = String(t).trim().replace(/[R$\s]/g, '').replace(/\./g, '').replace(',', '.'); return x === '' ? 0 : parseFloat(x) };
 function editor() {
  const L = st[edKind], p = edPlan(); edId = p.id;
@@ -232,15 +233,15 @@ function editor() {
  $('nome').value = p.nome; $('del').disabled = L.length < 2;
  const M = months();
  const head = `<thead><tr><th>Linha</th>${M.map(k => `<th>${lab(k)}</th>`).join('')}<th>Total</th></tr></thead>`;
- const body = p.linhas.map(l => `<tr data-l="${l.id}"><td><input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição"><button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="text" inputmode="decimal" class="val" id="v_${l.id}_${k}" data-k="${k}" value="${mil(l.v[k])}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0) / 1000)}</td></tr>`).join('');
- const foot = `<tfoot><tr class="tot"><td>Total</td>${M.map(k => `<td data-tk="${k}">${nf.format(soma(p, k) / 1000)}</td>`).join('')}<td data-tt>${nf.format(M.reduce((t, k) => t + soma(p, k), 0) / 1000)}</td></tr></tfoot>`;
+ const body = p.linhas.map(l => `<tr data-l="${l.id}"><td><input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição"><button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="text" inputmode="decimal" class="val" id="v_${l.id}_${k}" data-k="${k}" value="${mil(l.v[k])}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${mc(M.reduce((t, k) => t + (+l.v[k] || 0), 0))}</td></tr>`).join('');
+ const foot = `<tfoot><tr class="tot"><td>Total</td>${M.map(k => `<td data-tk="${k}">${mc(soma(p, k))}</td>`).join('')}<td data-tt>${mc(M.reduce((t, k) => t + soma(p, k), 0))}</td></tr></tfoot>`;
  $('ed').innerHTML = head + `<tbody>${body}</tbody>` + foot;
 }
 function totaisEd() {
  const p = edPlan(), M = months();
- p.linhas.forEach(l => { const td = $('ed').querySelector(`[data-t="${l.id}"]`); if (td) td.textContent = nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0) / 1000) });
- M.forEach(k => { const td = $('ed').querySelector(`[data-tk="${k}"]`); if (td) td.textContent = nf.format(soma(p, k) / 1000) });
- $('ed').querySelector('[data-tt]').textContent = nf.format(M.reduce((t, k) => t + soma(p, k), 0) / 1000);
+ p.linhas.forEach(l => { const td = $('ed').querySelector(`[data-t="${l.id}"]`); if (td) td.textContent = mc(M.reduce((t, k) => t + (+l.v[k] || 0), 0)) });
+ M.forEach(k => { const td = $('ed').querySelector(`[data-tk="${k}"]`); if (td) td.textContent = mc(soma(p, k)) });
+ $('ed').querySelector('[data-tt]').textContent = mc(M.reduce((t, k) => t + soma(p, k), 0));
 }
 const abrir = kind => { edKind = kind; edId = kind === 'orc' ? st.selOrc : st.selRec; editor(); $('dlg').showModal() };
 

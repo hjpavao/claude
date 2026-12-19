@@ -77,15 +77,17 @@ details>summary h2{margin:0}
 details>summary::after{content:'';width:10px;height:10px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);margin-top:-4px}
 details[open]>summary::after{transform:rotate(-135deg);margin-top:6px}
 .vend{display:grid;gap:8px}
-.vh,.vr{display:grid;grid-template-columns:90px minmax(0,1.3fr) minmax(0,2fr);align-items:center;gap:12px;padding:0 16px}
+.vh,.vr{display:grid;grid-template-columns:90px minmax(0,1.3fr) 80px minmax(0,2fr);align-items:center;gap:12px;padding:0 16px}
 .vh{font-size:13px;color:var(--mut)}
 .vr{background:var(--soft);border-radius:8px;min-height:52px}
 .vr .m{font-weight:600;color:var(--g)}
+.vr .n,.vh .n{text-align:right;font-family:Outfit,sans-serif;font-size:17px;font-weight:600}.vh .n{font:inherit}
+#tPrec td:first-child input{width:260px}#tPrec td:first-child{position:static}
 .vr .b{display:flex;align-items:center;gap:10px}
 .vr .b i{display:block;height:22px;background:var(--g);border-radius:2px;flex:0 1 auto;min-width:2px}
 .vr .b b{font-family:Outfit,sans-serif;font-size:17px;white-space:nowrap}
 .vr.t{background:var(--g);color:var(--bg);min-height:58px}.vr.t .m,.vr.t b{color:var(--bg)}
-@media(max-width:600px){.vh,.vr{grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 10px}.vr .b b{font-size:15px}}
+@media(max-width:600px){.vh,.vr{grid-template-columns:52px minmax(0,1fr) 44px minmax(0,1fr);gap:8px;padding:0 10px}.vr .b b{font-size:15px}}
 @media(max-width:760px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.det{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -106,6 +108,7 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:6px}
   <span class="sp"></span>
   <button type="button" data-ed="orc">Orçamentos</button>
   <button type="button" data-ed="rec">Receitas</button>
+  <button type="button" id="abrePrec">Preços de venda</button>
  </div>
  <div class="key"><span><i style="background:var(--in)"></i>Entradas</span><span><i style="background:var(--out)"></i>Saídas</span><span><i style="background:var(--g);height:3px"></i>Saldo acumulado</span><span><i style="background:var(--acc);height:3px"></i>Aporte necessário</span></div>
  <svg class="chart" id="graf" height="400" role="img" aria-label="Entradas, saídas e saldo acumulado mês a mês"></svg>
@@ -133,7 +136,16 @@ details[open]>summary::after{transform:rotate(-135deg);margin-top:6px}
   </div>
   <div class="scroll"><table class="grid-ed" id="ed"></table></div>
   <div class="pl" style="margin-top:12px"><button type="button" id="linha">+ Linha</button><span class="sp"></span><button type="button" id="exemplo">Restaurar exemplo</button></div>
-  <p class="note">Digite os valores em reais, por exemplo 750000 ou 750.000. Os totais aparecem em R$ milhões. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
+  <p class="note" id="notaEd">Digite os valores em reais, por exemplo 750000 ou 750.000. Os totais aparecem em R$ milhões. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Os meses seguem o período escolhido na página. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.</p>
+ </div>
+</dialog>
+
+<dialog id="dlgP" aria-labelledby="dlgPT" style="width:min(640px,96vw)">
+ <div class="dh"><h2 id="dlgPT">Preços de venda</h2><button type="button" class="pri" id="fecharP">Fechar</button></div>
+ <div class="db">
+  <table class="grid-ed" id="tPrec"></table>
+  <div class="pl" style="margin-top:12px"><button type="button" id="novaCat">+ Categoria</button></div>
+  <p class="note">Valor por cabeça de cada categoria, em reais. Na tela de Receitas você lança só o número de cabeças vendidas em cada mês, e a receita é cabeças × preço. Se mudar o mês de uma venda, lembre de ajustar o preço por cabeça (animal mais leve ou mais pesado).</p>
  </div>
 </dialog>
 
@@ -150,15 +162,17 @@ const mi = v => (v < 0 ? '−' : '') + 'R$ ' + n1.format(Math.abs(v) / 1e6) + ' 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const uid = () => Math.random().toString(36).slice(2, 9);
 
+const PRECOS0 = () => [{ id: 'p1', d: 'Novilhas vazias', p: 4913 }, { id: 'p2', d: 'Vacas de descarte', p: 5577 }, { id: 'p3', d: 'Touros', p: 12500 }, { id: 'p4', d: 'Garrotes (boi gordo)', p: 7748 }];
 const range = (a, b, v) => { const o = {}; for (let k = a; k <= b; k++) o[k] = v; return o };
 const EXEMPLO = () => ({
- v: 1, ini: 0, inicio: K(2027, 1), meses: 18,
+ v: 2, ini: 0, inicio: K(2027, 1), meses: 18,
+ precos: PRECOS0(),
  orc: [{ id: 'o1', nome: 'Orçamento base', linhas: [{ id: 'l1', d: 'Custeio da fazenda', v: { ...range(K(2027, 1), K(2027, 6), 720000), ...range(K(2027, 7), K(2028, 6), 750000) } }] }],
  rec: [{ id: 'r1', nome: 'Vendas previstas', linhas: [
-  { id: 'a1', d: 'Novilhas vazias', v: { [K(2027, 6)]: 2947727, [K(2028, 6)]: 253963 } },
-  { id: 'a2', d: 'Vacas de descarte', v: { [K(2027, 9)]: 2838461 } },
-  { id: 'a3', d: 'Touros', v: { [K(2028, 4)]: 750000 } },
-  { id: 'a4', d: 'Garrotes (boi gordo)', v: { [K(2028, 4)]: 5330363 } }] }],
+  { id: 'a1', c: 'p1', v: { [K(2027, 6)]: 600, [K(2028, 6)]: 44 } },
+  { id: 'a2', c: 'p2', v: { [K(2027, 9)]: 509 } },
+  { id: 'a3', c: 'p3', v: { [K(2028, 4)]: 60 } },
+  { id: 'a4', c: 'p4', v: { [K(2028, 4)]: 688 } }] }],
  selOrc: 'o1', selRec: 'r1'
 });
 const KEY = 'fc-sim-1';
@@ -166,7 +180,11 @@ let st, sel = null, edKind = 'orc', edId = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)) } catch (e) {} };
 const months = () => Array.from({ length: st.meses }, (_, i) => st.inicio + i);
 const plan = (kind, id) => st[kind].find(p => p.id === id) || st[kind][0];
-const soma = (p, k) => p ? p.linhas.reduce((t, l) => t + (+l.v[k] || 0), 0) : 0;
+const isRec = p => st.rec.includes(p);
+const cat = id => st.precos.find(x => x.id === id) || st.precos[0] || { id: '', d: 'Sem categoria', p: 0 };
+const val = (p, l, k) => (+l.v[k] || 0) * (isRec(p) ? +cat(l.c).p || 0 : 1);
+const nomeL = (p, l) => isRec(p) ? cat(l.c).d : l.d;
+const soma = (p, k) => p ? p.linhas.reduce((t, l) => t + val(p, l, k), 0) : 0;
 
 function calc() {
  const o = plan('orc', st.selOrc), r = plan('rec', st.selRec);
@@ -216,7 +234,7 @@ function graf(c) {
 function det(c) {
  const i = sel != null && c.rows[sel] ? sel : c.rows.indexOf(c.min), x = c.rows[i];
  if (!x) { $('det').innerHTML = ''; return }
- const it = (p, sg) => p ? p.linhas.filter(l => +l.v[x.k]).map(l => esc(l.d) + ' ' + sg + rs(+l.v[x.k]).replace('R$ ', 'R$ ')).join(' · ') : '';
+ const it = (p, sg) => p ? p.linhas.filter(l => +l.v[x.k]).map(l => esc(nomeL(p, l)) + (isRec(p) ? ' (' + nf.format(+l.v[x.k]) + ' cab.)' : '') + ' ' + sg + rs(val(p, l, x.k))).join(' · ') : '';
  const a = it(c.r, ''), b = it(c.o, '−');
  $('det').innerHTML = [['Mês', lab(x.k)], ['Entradas', rs(x.e)], ['Saídas', rs(-x.d)], ['Resultado do mês', rs(x.res), x.res < 0], ['Saldo acumulado', rs(x.s), x.s < 0]]
   .map(([l, v, ng]) => `<div><small>${l}</small><b class="${ng ? 'neg' : ''}">${v}</b></div>`).join('') + `<div class="itens">${[a, b].filter(Boolean).join(' · ') || 'Sem lançamentos neste mês.'}</div>`;
@@ -238,12 +256,12 @@ function controles() {
 
 function vend(c) {
  const R = [];
- if (c.r) c.r.linhas.forEach(l => months().forEach(k => { const v = +l.v[k]; if (v) R.push({ k, d: l.d, v }) }));
+ if (c.r) c.r.linhas.forEach(l => months().forEach(k => { const n = +l.v[k]; if (n) R.push({ k, d: nomeL(c.r, l), n, v: val(c.r, l, k) }) }));
  R.sort((a, b) => a.k - b.k);
- const mx = Math.max(1, ...R.map(x => x.v)), tot = R.reduce((t, x) => t + x.v, 0);
+ const mx = Math.max(1, ...R.map(x => x.v)), tot = R.reduce((t, x) => t + x.v, 0), totN = R.reduce((t, x) => t + x.n, 0);
  $('vT').textContent = 'Vendas · ' + (c.r ? c.r.nome : '');
- $('vend').innerHTML = R.length ? `<div class="vh"><span>Mês</span><span>Venda</span><span>Receita</span></div>` + R.map(x => `<div class="vr"><span class="m">${lab(x.k)}</span><span>${esc(x.d)}</span><span class="b"><i style="width:${Math.max(1, 70 * x.v / mx)}%"></i><b>${mi(x.v)}</b></span></div>`).join('') +
-  `<div class="vr t"><span class="m">Total</span><span>${c.rows.length ? lab(c.rows[0].k) + ' a ' + lab(c.rows.at(-1).k) : ''}</span><span class="b"><b>${mi(tot)}</b></span></div>` : '<p class="note">Nenhuma venda lançada no período.</p>';
+ $('vend').innerHTML = R.length ? `<div class="vh"><span>Mês</span><span>Venda</span><span class="n">Cabeças</span><span>Receita</span></div>` + R.map(x => `<div class="vr"><span class="m">${lab(x.k)}</span><span>${esc(x.d)}</span><span class="n">${nf.format(x.n)}</span><span class="b"><i style="width:${Math.max(1, 70 * x.v / mx)}%"></i><b>${mi(x.v)}</b></span></div>`).join('') +
+  `<div class="vr t"><span class="m">Total</span><span>${c.rows.length ? lab(c.rows[0].k) + ' a ' + lab(c.rows.at(-1).k) : ''}</span><span class="n">${nf.format(totN)}</span><span class="b"><b>${mi(tot)}</b></span></div>` : '<p class="note">Nenhuma venda lançada no período.</p>';
 }
 function render() { const c = calc(); figs(c); graf(c); det(c); tab(c); vend(c); save() }
 
@@ -258,15 +276,18 @@ function editor() {
  $('dlgT').textContent = edKind === 'orc' ? 'Orçamentos de despesas' : 'Planos de receitas';
  $('tabs').innerHTML = L.map(x => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === p.id}">${esc(x.nome)}</button>`).join('');
  $('nome').value = p.nome; $('del').disabled = L.length < 2;
- const M = months();
- const head = `<thead><tr><th>Linha</th>${M.map(k => `<th>${lab(k)}</th>`).join('')}<th>Total</th></tr></thead>`;
- const body = p.linhas.map(l => `<tr data-l="${l.id}"><td><input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição"><button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="text" inputmode="decimal" class="val" id="v_${l.id}_${k}" data-k="${k}" value="${mil(l.v[k])}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${mc(M.reduce((t, k) => t + (+l.v[k] || 0), 0))}</td></tr>`).join('');
+ const M = months(), rec = edKind === 'rec';
+ const head = `<thead><tr><th>${rec ? 'Categoria' : 'Linha'}</th>${M.map(k => `<th>${lab(k)}</th>`).join('')}<th>Total</th></tr></thead>`;
+ $('notaEd').textContent = rec ? 'Em cada mês, digite o número de cabeças vendidas. A receita usa o preço por cabeça da categoria, cadastrado em Preços de venda. Os totais aparecem em R$ milhões. O botão → copia o primeiro mês para todos os meses.' : 'Digite os valores em reais, por exemplo 750000 ou 750.000. Os totais aparecem em R$ milhões. O botão → de cada linha copia o valor do primeiro mês para todos os meses. Ao incluir um mês, as despesas repetem o valor do mês anterior; valores de meses fora do período ficam guardados.';
+ const first = l => rec ? `<select id="c_${l.id}" class="cat" aria-label="Categoria">${st.precos.map(x => `<option value="${x.id}" ${x.id === cat(l.c).id ? 'selected' : ''}>${esc(x.d)}</option>`).join('')}</select>` : `<input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição">`;
+ const body = p.linhas.map(l => `<tr data-l="${l.id}"><td>${first(l)}<button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="text" inputmode="decimal" class="val" id="v_${l.id}_${k}" data-k="${k}" value="${mil(l.v[k])}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${totL(p, l)}</td></tr>`).join('');
  const foot = `<tfoot><tr class="tot"><td>Total</td>${M.map(k => `<td data-tk="${k}">${mc(soma(p, k))}</td>`).join('')}<td data-tt>${mc(M.reduce((t, k) => t + soma(p, k), 0))}</td></tr></tfoot>`;
  $('ed').innerHTML = head + `<tbody>${body}</tbody>` + foot;
 }
+function totL(p, l) { const M = months(), v = M.reduce((t, k) => t + val(p, l, k), 0); return isRec(p) ? nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0)) + ' cab. · ' + mc(v) : mc(v) }
 function totaisEd() {
  const p = edPlan(), M = months();
- p.linhas.forEach(l => { const td = $('ed').querySelector(`[data-t="${l.id}"]`); if (td) td.textContent = mc(M.reduce((t, k) => t + (+l.v[k] || 0), 0)) });
+ p.linhas.forEach(l => { const td = $('ed').querySelector(`[data-t="${l.id}"]`); if (td) td.textContent = totL(p, l) });
  M.forEach(k => { const td = $('ed').querySelector(`[data-tk="${k}"]`); if (td) td.textContent = mc(soma(p, k)) });
  $('ed').querySelector('[data-tt]').textContent = mc(M.reduce((t, k) => t + soma(p, k), 0));
 }
@@ -277,13 +298,15 @@ $('fechar').addEventListener('click', () => $('dlg').close());
 $('dlg').addEventListener('close', () => { controles(); render() });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; edId = b.dataset.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
 $('nome').addEventListener('input', e => { edPlan().nome = e.target.value || 'Sem nome'; const b = $('tabs').querySelector(`[data-id="${edId}"]`); if (b) b.textContent = edPlan().nome; save() });
-$('novo').addEventListener('click', () => { const p = { id: uid(), nome: (edKind === 'orc' ? 'Orçamento ' : 'Receitas ') + (st[edKind].length + 1), linhas: [{ id: uid(), d: edKind === 'orc' ? 'Custeio' : 'Vendas', v: {} }] }; st[edKind].push(p); edId = p.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = p.id; editor(); render() });
-$('dup').addEventListener('click', () => { const o = edPlan(), p = { id: uid(), nome: o.nome + ' (cópia)', linhas: o.linhas.map(l => ({ id: uid(), d: l.d, v: { ...l.v } })) }; st[edKind].push(p); edId = p.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = p.id; editor(); render() });
+$('novo').addEventListener('click', () => { const p = { id: uid(), nome: (edKind === 'orc' ? 'Orçamento ' : 'Receitas ') + (st[edKind].length + 1), linhas: [edKind === 'orc' ? { id: uid(), d: 'Custeio', v: {} } : { id: uid(), c: (st.precos[0] || {}).id, v: {} }] }; st[edKind].push(p); edId = p.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = p.id; editor(); render() });
+$('dup').addEventListener('click', () => { const o = edPlan(), p = { id: uid(), nome: o.nome + ' (cópia)', linhas: o.linhas.map(l => ({ ...l, id: uid(), v: { ...l.v } })) }; st[edKind].push(p); edId = p.id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = p.id; editor(); render() });
 $('del').addEventListener('click', () => { const L = st[edKind]; if (L.length < 2) return; st[edKind] = L.filter(p => p.id !== edId); edId = st[edKind][0].id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
-$('linha').addEventListener('click', () => { edPlan().linhas.push({ id: uid(), d: 'Nova linha', v: {} }); editor(); render() });
-$('exemplo').addEventListener('click', () => { const ex = EXEMPLO(); st[edKind] = st[edKind].filter(p => !ex[edKind].some(q => q.id === p.id)).concat([]); st[edKind].unshift(...ex[edKind]); edId = ex[edKind][0].id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
+$('linha').addEventListener('click', () => { edPlan().linhas.push(edKind === 'rec' ? { id: uid(), c: (st.precos[0] || {}).id, v: {} } : { id: uid(), d: 'Nova linha', v: {} }); editor(); render() });
+$('exemplo').addEventListener('click', () => { const ex = EXEMPLO(); if (edKind === 'rec') ex.precos.forEach(x => { if (!st.precos.some(q => q.id === x.id)) st.precos.push(x) }); st[edKind] = st[edKind].filter(p => !ex[edKind].some(q => q.id === p.id)).concat([]); st[edKind].unshift(...ex[edKind]); edId = ex[edKind][0].id; st[edKind === 'orc' ? 'selOrc' : 'selRec'] = edId; editor(); render() });
+$('ed').addEventListener('change', e => { if (e.target.classList.contains('cat')) { const l = edPlan().linhas.find(x => x.id === e.target.closest('tr').dataset.l); if (l) { l.c = e.target.value; totaisEd(); render() } } });
 $('ed').addEventListener('input', e => {
  const t = e.target, tr = t.closest('tr[data-l]'); if (!tr) return; const l = edPlan().linhas.find(x => x.id === tr.dataset.l); if (!l) return;
+ if (t.classList.contains('cat')) { l.c = t.value; totaisEd(); render(); return }
  if (!t.classList.contains('val')) { l.d = t.value; save(); return }
  const v = lerReais(t.value); if (isNaN(v) || v === 0) delete l.v[t.dataset.k]; else l.v[t.dataset.k] = Math.round(v);
  totaisEd(); render();
@@ -296,6 +319,18 @@ $('ed').addEventListener('click', e => {
  if (r) { p.linhas = p.linhas.filter(x => x.id !== r.dataset.rm); editor(); render() }
 });
 
+// ---- preços de venda
+function precos() {
+ $('tPrec').innerHTML = `<thead><tr><th>Categoria</th><th>R$ por cabeça</th><th></th></tr></thead><tbody>` + st.precos.map(x => `<tr data-p="${x.id}"><td><input type="text" id="pn_${x.id}" class="pn" value="${esc(x.d)}" aria-label="Categoria"></td><td><input type="text" inputmode="decimal" id="pv_${x.id}" class="pv" value="${x.p ? nf.format(x.p) : ''}" aria-label="Preço por cabeça de ${esc(x.d)}"></td><td><button type="button" class="x" data-rmp="${x.id}" aria-label="Remover categoria" ${st.precos.length < 2 ? 'disabled' : ''}>×</button></td></tr>`).join('') + '</tbody>';
+}
+$('abrePrec').addEventListener('click', () => { precos(); $('dlgP').showModal() });
+$('fecharP').addEventListener('click', () => $('dlgP').close());
+$('dlgP').addEventListener('close', () => render());
+$('tPrec').addEventListener('input', e => { const t = e.target, x = st.precos.find(q => q.id === t.closest('tr').dataset.p); if (!x) return; if (t.classList.contains('pn')) x.d = t.value; else x.p = lerReais(t.value) || 0; render() });
+$('tPrec').addEventListener('focusout', e => { const t = e.target; if (!t.classList.contains('pv')) return; const x = st.precos.find(q => q.id === t.closest('tr').dataset.p); t.value = x && x.p ? nf.format(x.p) : '' });
+$('tPrec').addEventListener('click', e => { const b = e.target.closest('[data-rmp]'); if (!b || st.precos.length < 2) return; st.precos = st.precos.filter(x => x.id !== b.dataset.rmp); precos(); render() });
+$('novaCat').addEventListener('click', () => { st.precos.push({ id: uid(), d: 'Nova categoria', p: 0 }); precos(); render() });
+
 // ---- page controls
 $('selOrc').addEventListener('change', e => { st.selOrc = e.target.value; render() });
 $('selRec').addEventListener('change', e => { st.selRec = e.target.value; render() });
@@ -307,9 +342,22 @@ const pick = e => { const t = e.target.closest('[data-i]'); if (!t) return; sel 
 $('graf').addEventListener('click', pick);
 $('tab').addEventListener('click', pick);
 
+function migrar(o) {
+ o.precos = PRECOS0();
+ const norm = t => String(t || '').trim().toLowerCase();
+ o.rec.forEach(p => p.linhas.forEach(l => {
+  let x = o.precos.find(q => norm(q.d) === norm(l.d));
+  const vs = Object.values(l.v).map(Number).filter(Boolean);
+  if (!x) { x = { id: uid(), d: l.d || 'Vendas', p: vs.length ? Math.max(...vs) : 0 }; o.precos.push(x) }
+  const v = {}; for (const k in l.v) { const n = x.p ? Math.round(+l.v[k] / x.p) : 0; if (n) v[k] = n }
+  l.c = x.id; l.v = v; delete l.d;
+ }));
+ o.v = 2;
+}
 const start = d => {
- st = d && d.v === 1 ? d : null;
- if (!st) { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 1) st = x } catch (e) {} }
+ st = d && (d.v === 1 || d.v === 2) ? d : null;
+ if (!st) { try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && (x.v === 1 || x.v === 2)) st = x } catch (e) {} }
+ if (st && st.v === 1) migrar(st);
  if (!st) st = EXEMPLO();
  controles(); render();
  new ResizeObserver(() => graf(calc())).observe($('graf'));

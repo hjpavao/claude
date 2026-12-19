@@ -68,6 +68,7 @@ dialog::backdrop{background:rgba(10,25,18,.55)}
 .pl label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:2px;flex:1 1 240px}
 .grid-ed td,.grid-ed th{padding:4px}
 .grid-ed td:first-child,.grid-ed th:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.grid-ed.rec input.val{width:66px}
 .grid-ed input{width:118px;text-align:right;min-height:38px;padding:6px 8px}
 .grid-ed td:first-child input{width:200px;text-align:left}
 .grid-ed .x{min-height:38px;min-width:38px;padding:4px 8px;margin-left:4px}
@@ -281,6 +282,7 @@ function editor() {
  const first = l => rec ? `<select id="c_${l.id}" class="cat" aria-label="Categoria">${st.precos.map(x => `<option value="${x.id}" ${x.id === cat(l.c).id ? 'selected' : ''}>${esc(x.d)}</option>`).join('')}</select>` : `<input type="text" id="d_${l.id}" value="${esc(l.d)}" aria-label="Descrição">`;
  const body = p.linhas.map(l => `<tr data-l="${l.id}"><td>${first(l)}<button type="button" class="x" data-fill="${l.id}" title="Copiar o primeiro mês para todos" aria-label="Copiar o primeiro mês para todos">→</button><button type="button" class="x" data-rm="${l.id}" aria-label="Remover linha">×</button></td>${M.map(k => `<td><input type="text" inputmode="decimal" class="val" id="v_${l.id}_${k}" data-k="${k}" value="${mil(l.v[k])}" aria-label="${esc(l.d)} ${lab(k)}"></td>`).join('')}<td data-t="${l.id}">${totL(p, l)}</td></tr>`).join('');
  const foot = `<tfoot><tr class="tot"><td>Total</td>${M.map(k => `<td data-tk="${k}">${mc(soma(p, k))}</td>`).join('')}<td data-tt>${mc(M.reduce((t, k) => t + soma(p, k), 0))}</td></tr></tfoot>`;
+ $('ed').classList.toggle('rec', rec);
  $('ed').innerHTML = head + `<tbody>${body}</tbody>` + foot;
 }
 function totL(p, l) { const M = months(), v = M.reduce((t, k) => t + val(p, l, k), 0); return isRec(p) ? nf.format(M.reduce((t, k) => t + (+l.v[k] || 0), 0)) + ' cab. · ' + mc(v) : mc(v) }
